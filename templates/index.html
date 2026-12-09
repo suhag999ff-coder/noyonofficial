@@ -1,1 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ | ᴄʀᴇᴅɪᴛ ʙʏ @scnoyon11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
+<style>
+:root{
+  --bg-base:#05070e;
+  --card-bg:rgba(11,16,30,0.82);
+  --card-border:rgba(0,240,255,0.2);
+  --cyan-neon:#00f0ff;
+  --cyan-glow:rgba(0,240,255,0.45);
+  --purple-neon:#bf40ff;
+  --purple-glow:rgba(191,64,255,0.4);
+  --green-status:#00ff88;
+  --red-error:#ff3366;
+  --yellow-warn:#ffbe0b;
+  --text-primary:#ffffff;
+  --text-secondary:#94a3b8;
+  --text-muted:#64748b;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+
+body{
+  background-color:var(--bg-base);
+  background-image:
+    radial-gradient(circle at 15% 15%,rgba(0,240,255,0.09) 0%,transparent 42%),
+    radial-gradient(circle at 85% 85%,rgba(191,64,255,0.1) 0%,transparent 45%),
+    linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,28px 28px,28px 28px;
+  color:var(--text-primary);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:20px 14px 90px;
+  overflow-x:hidden;
+}
+
+.app-container{width:100%;max-width:460px;display:flex;flex-direction:column;position:relative}
+
+@keyframes rgbSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes rgbPulse{
+  0%,100%{box-shadow:0 0 15px rgba(0,240,255,0.5),0 0 25px rgba(255,0,85,0.35)}
+  50%{box-shadow:0 0 25px rgba(0,255,136,0.6),0 0 35px rgba(191,64,255,0.5)}
+}
+
+.rgb-border{position:relative;z-index:1;overflow:hidden}
+.rgb-border::before{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:conic-gradient(#ff0055,#ffbe0b,#00ff66,#00f0ff,#bf40ff,#ff0055);
+  animation:rgbSpin 3.5s linear infinite;z-index:-2;
+}
+.rgb-border::after{
+  content:'';position:absolute;inset:2px;background:#0a0e1c;
+  border-radius:inherit;z-index:-1;
+}
+
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:16px;margin-bottom:16px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+.header-brand{display:flex;align-items:center;gap:12px}
+
+.logo-avatar-wrap{
+  width:52px;height:52px;border-radius:50%;padding:2.5px;
+  animation:rgbPulse 3s infinite ease-in-out;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+
+.header-titles h1{
+  font-family:'Rajdhani',sans-serif;font-size:1.45rem;font-weight:700;
+  letter-spacing:1.2px;color:#fff;line-height:1.1;
+}
+.header-titles span{
+  font-size:0.74rem;color:var(--cyan-neon);font-weight:600;
+  letter-spacing:0.8px;display:flex;align-items:center;gap:5px;margin-top:3px;
+}
+
+.status-badge{
+  display:flex;align-items:center;gap:6px;padding:6px 12px;
+  border-radius:20px;background:rgba(0,255,136,0.08);
+  border:1px solid rgba(0,255,136,0.3);
+  font-size:0.72rem;font-weight:700;color:var(--green-status);
+}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green-status);
+  box-shadow:0 0 8px var(--green-status);animation:blink 1.6s infinite;
+}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.85)}}
+
+.contact-section{margin-bottom:16px}
+.section-label{
+  font-family:'Rajdhani',sans-serif;font-size:0.95rem;font-weight:700;
+  letter-spacing:0.8px;margin-bottom:10px;color:#e2e8f0;
+  display:flex;align-items:center;gap:8px;
+}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.contact-btn{
+  height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  gap:10px;text-decoration:none;color:#ffffff;transition:all 0.25s ease;
+}
+.contact-btn:hover{transform:translateY(-2px);box-shadow:0 0 20px rgba(0,240,255,0.4),0 0 30px rgba(191,64,255,0.3)}
+.contact-btn:active{transform:scale(0.97)}
+.contact-btn i{font-size:1.45rem}
+.contact-btn.tg i{color:#229ed9;text-shadow:0 0 10px rgba(34,158,217,0.6)}
+.contact-btn.wa i{color:#25d366;text-shadow:0 0 10px rgba(37,211,102,0.6)}
+.btn-text-block{display:flex;flex-direction:column;text-align:left}
+.btn-main-title{font-family:'Rajdhani',sans-serif;font-size:0.88rem;font-weight:700;line-height:1}
+.btn-sub-value{font-size:0.72rem;color:var(--text-secondary)}
+
+.glass-card{
+  background:var(--card-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--card-border);border-radius:20px;padding:20px;
+  margin-bottom:16px;box-shadow:0 10px 35px rgba(0,0,0,0.45);
+}
+
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.head-icon{
+  width:40px;height:40px;border-radius:10px;background:rgba(0,240,255,0.1);
+  color:var(--cyan-neon);display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;border:1px solid rgba(0,240,255,0.25);
+}
+.head-text h2{font-family:'Rajdhani',sans-serif;font-size:1.18rem;font-weight:700;letter-spacing:0.8px}
+.head-text p{font-size:0.75rem;color:var(--text-secondary)}
+
+.tools-nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tool-chip{
+  background:rgba(10,14,26,0.85);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;
+  cursor:pointer;font-size:0.78rem;font-weight:600;color:var(--text-secondary);
+  transition:all 0.2s ease;
+}
+.tool-chip i{font-size:0.95rem;color:var(--cyan-neon)}
+.tool-chip:hover,.tool-chip.active{
+  border-color:var(--cyan-neon);color:#fff;background:rgba(0,240,255,0.08);
+  box-shadow:0 0 12px var(--cyan-glow);
+}
+
+.form-group{margin-bottom:14px}
+.form-label{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:0.72rem;font-weight:600;color:var(--text-secondary);
+  letter-spacing:0.8px;margin-bottom:6px;
+}
+.cyber-input{
+  width:100%;height:48px;background:rgba(8,12,22,0.95);
+  border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:0 14px;
+  color:#fff;font-size:0.88rem;outline:none;transition:all 0.25s ease;
+}
+.cyber-input:focus{border-color:var(--cyan-neon);box-shadow:0 0 14px var(--cyan-glow)}
+
+.exec-btn{
+  width:100%;height:52px;border-radius:14px;color:#ffffff;
+  font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;
+  letter-spacing:1.2px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:10px;border:none;transition:all 0.25s ease;margin-top:8px;
+}
+.exec-btn:hover:not(:disabled){
+  transform:translateY(-2px);box-shadow:0 0 30px var(--cyan-glow),0 0 45px var(--purple-glow);
+}
+.exec-btn:disabled{opacity:0.65;cursor:not-allowed}
+
+.spinner{
+  display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,0.3);
+  border-radius:50%;border-top-color:#fff;animation:spin 0.7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tree-box{
+  background:#04070d;border:1px solid rgba(0,240,255,0.25);
+  border-radius:14px;padding:14px 16px;font-family:'Fira Code',monospace;
+  font-size:0.82rem;line-height:1.45;color:#38bdf8;white-space:pre-wrap;
+  word-break:break-word;margin-top:14px;position:relative;
+  box-shadow:0 0 20px rgba(0,240,255,0.1);
+}
+.copy-box-btn{
+  position:absolute;top:10px;right:12px;background:rgba(0,240,255,0.15);
+  border:1px solid var(--cyan-neon);color:var(--cyan-neon);border-radius:8px;
+  padding:4px 10px;font-size:0.7rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;gap:4px;transition:all 0.2s;
+}
+.copy-box-btn:hover{background:var(--cyan-neon);color:#000}
+
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:460px;height:64px;
+  background:rgba(10,14,24,0.94);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid rgba(255,255,255,0.08);
+  display:grid;grid-template-columns:repeat(3,1fr);z-index:100;
+}
+.nav-btn{
+  background:transparent;border:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;color:var(--text-muted);
+  cursor:pointer;font-size:0.72rem;font-weight:600;transition:all 0.2s;
+}
+.nav-btn i{font-size:1.15rem}
+.nav-btn.active{color:var(--cyan-neon)}
+
+.toast-box{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:1000;
+  display:flex;flex-direction:column;gap:8px;width:90%;max-width:420px;
+  pointer-events:none;
+}
+.toast-item{
+  background:rgba(13,19,33,0.96);border:1px solid rgba(255,255,255,0.12);
+  color:#fff;padding:12px 16px;border-radius:10px;font-size:0.82rem;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.6);
+  animation:slideDown 0.3s ease;
+}
+.toast-item.succ{border-color:var(--green-status)}
+.toast-item.err{border-color:var(--red-error)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="logo-avatar-wrap rgb-border">
+        <img src="https://files.catbox.moe/m80x59.png" alt="NOYON" class="logo-avatar-img">
+      </div>
+      <div class="header-titles">
+        <h1>ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ</h1>
+        <span><i class="fa-solid fa-shield-halved"></i> ᴄʀᴇᴅɪᴛ ʙʏ @scnoyon11</span>
+      </div>
+    </div>
+    <div class="status-badge">
+      <div class="pulse-dot"></div>
+      <span>ᴏɴʟɪɴᴇ</span>
+    </div>
+  </header>
+
+  <!-- CONTACT -->
+  <div class="contact-section">
+    <div class="section-label">
+      <i class="fa-solid fa-headset" style="color:var(--cyan-neon)"></i>
+      <span>ᴅᴇᴠᴇʟᴏᴘᴇʀ sᴜᴘᴘᴏʀᴛ</span>
+    </div>
+    <div class="contact-grid">
+      <a href="https://t.me/scnoyon11" target="_blank" rel="noopener" class="contact-btn rgb-border tg">
+        <i class="fa-brands fa-telegram"></i>
+        <div class="btn-text-block">
+          <span class="btn-main-title">ᴛᴇʟᴇɢʀᴀᴍ</span>
+          <span class="btn-sub-value">@scnoyon11</span>
+        </div>
+      </a>
+      <a href="https://wa.me/8801717897877" target="_blank" rel="noopener" class="contact-btn rgb-border wa">
+        <i class="fa-brands fa-whatsapp"></i>
+        <div class="btn-text-block">
+          <span class="btn-main-title">ᴡʜᴀᴛsᴀᴘᴘ</span>
+          <span class="btn-sub-value">01717897877</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- TAB 1: TOOLS -->
+    <section class="tab-content active" id="tabTools">
+      <div class="tools-nav-grid">
+        <div class="tool-chip active" data-action="check_bind"><i class="fa-solid fa-magnifying-glass"></i> ᴄʜᴇᴄᴋ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="eat_to_token"><i class="fa-solid fa-bolt"></i> ᴇᴀᴛ → ᴛᴏᴋᴇɴ</div>
+        <div class="tool-chip" data-action="bind_email"><i class="fa-solid fa-envelope-circle-check"></i> ʙɪɴᴅ ᴇᴍᴀɪʟ</div>
+        <div class="tool-chip" data-action="unbind_email"><i class="fa-solid fa-link-slash"></i> ᴜɴʙɪɴᴅ ᴇᴍᴀɪʟ</div>
+        <div class="tool-chip" data-action="change_bind"><i class="fa-solid fa-arrows-rotate"></i> ᴄʜᴀɴɢᴇ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="cancel_bind"><i class="fa-solid fa-ban"></i> ᴄᴀɴᴄᴇʟ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="revoke_token"><i class="fa-solid fa-power-off"></i> ʀᴇᴠᴏᴋᴇ ᴛᴏᴋᴇɴ</div>
+        <div class="tool-chip" data-action="bound_accounts"><i class="fa-solid fa-users-viewfinder"></i> ʙᴏᴜɴᴅ ᴀᴄᴄᴛs</div>
+        <div class="tool-chip" data-action="unsubscribe_otp"><i class="fa-solid fa-paper-plane"></i> sᴇᴄᴜʀɪᴛʏ ᴏᴛᴘ</div>
+        <div class="tool-chip" data-action="login_history"><i class="fa-solid fa-clock-rotate-left"></i> ʟᴏɢɪɴ ʜɪsᴛᴏʀʏ</div>
+        <div class="tool-chip" data-action="access_to_jwt"><i class="fa-solid fa-key"></i> ᴛᴏᴋᴇɴ → ᴊᴡᴛ</div>
+        <div class="tool-chip" data-action="ban_account"><i class="fa-solid fa-user-slash"></i> ʙᴀɴ ᴀᴄᴄᴛ</div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon" id="toolIcon"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <div class="head-text">
+            <h2 id="toolTitle">ᴀᴄᴄᴏᴜɴᴛ ʙɪɴᴅ ɪɴsᴘᴇᴄᴛᴏʀ</h2>
+            <p id="toolDesc">Query account bind status and email details.</p>
+          </div>
+        </div>
+
+        <form id="toolForm" onsubmit="return false;">
+          <div id="dynamicInputs"></div>
+          <button type="button" class="exec-btn rgb-border" id="execBtn">
+            <div class="spinner" id="btnSpinner"></div>
+            <span id="btnText"><i class="fa-solid fa-bolt"></i> ᴇxᴇᴄᴜᴛᴇ ᴏᴘᴇʀᴀᴛɪᴏɴ</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="tree-box" id="resultBox" style="display:none">
+        <button type="button" class="copy-box-btn" id="copyResultBtn">
+          <i class="fa-regular fa-copy"></i> ᴄᴏᴘʏ
+        </button>
+        <div id="resultContent"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY -->
+    <section class="tab-content" id="tabLogs">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon"><i class="fa-solid fa-list-check"></i></div>
+          <div class="head-text">
+            <h2>ᴀᴄᴛɪᴠɪᴛʏ ᴍᴏɴɪᴛᴏʀ</h2>
+            <p>Real-time session records of your executions</p>
+          </div>
+        </div>
+        <div id="logsList" style="display:flex;flex-direction:column;gap:8px">
+          <div id="emptyLogs" style="text-align:center;color:var(--text-muted);padding:30px;font-size:0.85rem">
+            <i class="fa-regular fa-folder-open" style="font-size:1.8rem;margin-bottom:8px;display:block"></i>
+            No operations logged yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section class="tab-content" id="tabSettings">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon"><i class="fa-solid fa-sliders"></i></div>
+          <div class="head-text">
+            <h2>sʏsᴛᴇᴍ sᴘᴇᴄɪғɪᴄᴀᴛɪᴏɴs</h2>
+            <p>Active nodes, API gateways and developer info</p>
+          </div>
+        </div>
+        <div style="font-size:0.85rem;line-height:1.9">
+          <p><b>ᴀᴘᴘ:</b> ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ (v2.0 RGB Edition)</p>
+          <p><b>ᴅᴇᴠ:</b> @scnoyon11</p>
+          <p><b>ᴄʜᴀɴɴᴇʟ:</b> @noyon_official_info</p>
+          <p><b>ᴛɢ sᴜᴘᴘᴏʀᴛ:</b> @scnoyon11</p>
+          <p><b>ᴡᴀ ʜᴏᴛʟɪɴᴇ:</b> 01717897877</p>
+          <p><b>ᴀʀᴄʜ:</b> Flask Python + Garena SSO Engine</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-target="tabTools">
+      <i class="fa-solid fa-wrench"></i>
+      <span>ᴛᴏᴏʟs</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabLogs">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>ʜɪsᴛᴏʀʏ</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabSettings">
+      <i class="fa-solid fa-gear"></i>
+      <span>sᴇᴛᴛɪɴɢs</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  let currentAction = 'check_bind';
+
+  const TOOL_CONFIG = {
+    'check_bind':{
+      title:'ᴀᴄᴄᴏᴜɴᴛ ʙɪɴᴅ ɪɴsᴘᴇᴄᴛᴏʀ',
+      desc:'Inspect account bind details and countdown status.',
+      icon:'fa-solid fa-magnifying-glass',
+      fields:[{id:'token',label:'ɢᴀʀᴇɴᴀ ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Paste your Access Token',type:'text'}]
+    },
+    'eat_to_token':{
+      title:'ᴇᴀᴛ sᴇssɪᴏɴ ᴄᴏɴᴠᴇʀᴛᴇʀ',
+      desc:'Convert EAT Token or URL into a valid Access Token.',
+      icon:'fa-solid fa-bolt',
+      fields:[{id:'eat',label:'ᴇᴀᴛ ᴛᴏᴋᴇɴ ᴏʀ ᴜʀʟ',placeholder:'Paste EAT Token or full URL',type:'text'}]
+    },
+    'bind_email':{
+      title:'sᴇᴄᴜʀᴇ ᴇᴍᴀɪʟ ʟɪɴᴋᴇʀ',
+      desc:'Bind a recovery email. Fill token+email first to send OTP, then fill OTP+security code.',
+      icon:'fa-solid fa-envelope-circle-check',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'email',label:'ᴛᴀʀɢᴇᴛ ᴇᴍᴀɪʟ',placeholder:'name@example.com',type:'email'},
+        {id:'otp',label:'ᴏᴛᴘ ᴄᴏᴅᴇ (leave blank to send)',placeholder:'Verification OTP',type:'text',optional:true},
+        {id:'sec',label:'6-ᴅɪɢɪᴛ sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ',placeholder:'Set 6-digit code',type:'password',optional:true}
+      ]
+    },
+    'unbind_email':{
+      title:'ᴅɪʀᴇᴄᴛ ᴇᴍᴀɪʟ ᴅᴇʟɪɴᴋᴇʀ',
+      desc:'Delink bound email. Leave CODE blank to send OTP first.',
+      icon:'fa-solid fa-link-slash',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'method',label:'ᴍᴇᴛʜᴏᴅ (1=ᴏᴛᴘ, 2=sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ)',placeholder:'1 or 2',type:'text'},
+        {id:'code',label:'ᴏᴛᴘ ᴏʀ sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ (leave blank to send)',placeholder:'Enter code',type:'text',optional:true}
+      ]
+    },
+    'change_bind':{
+      title:'ʀᴇᴄᴏᴠᴇʀʏ ᴇᴍᴀɪʟ ᴍɪɢʀᴀᴛᴏʀ',
+      desc:'Migrate old email to new. Leave NEW OTP blank to send OTP first.',
+      icon:'fa-solid fa-arrows-rotate',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'method',label:'ᴏʟᴅ ᴍᴇᴛʜᴏᴅ (1=ᴏᴛᴘ, 2=ᴄᴏᴅᴇ)',placeholder:'1 or 2',type:'text'},
+        {id:'old_code',label:'ᴏʟᴅ ᴇᴍᴀɪʟ ᴏᴛᴘ/sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ',placeholder:'Enter old code',type:'text'},
+        {id:'new_email',label:'ɴᴇᴡ ʀᴇᴄᴏᴠᴇʀʏ ᴇᴍᴀɪʟ',placeholder:'new@example.com',type:'email'},
+        {id:'new_otp',label:'ɴᴇᴡ ᴇᴍᴀɪʟ ᴏᴛᴘ (leave blank to send)',placeholder:'OTP from new email',type:'text',optional:true}
+      ]
+    },
+    'cancel_bind':{
+      title:'ᴄᴀɴᴄᴇʟ ʙɪɴᴅ ᴏᴘᴇʀᴀᴛɪᴏɴ',
+      desc:'Cancel pending recovery email bind request.',
+      icon:'fa-solid fa-ban',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'revoke_token':{
+      title:'ɪɴsᴛᴀɴᴛ sᴇssɪᴏɴ ʀᴇᴠᴏᴋᴇʀ',
+      desc:'Logout active sessions and permanently revoke token.',
+      icon:'fa-solid fa-power-off',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ ᴛᴏ ʀᴇᴠᴏᴋᴇ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'bound_accounts':{
+      title:'ᴛʜɪʀᴅ-ᴘᴀʀᴛʏ ʙɪɴᴅ sᴄᴀɴɴᴇʀ',
+      desc:'Check connected social platforms (Google, FB, VK, etc).',
+      icon:'fa-solid fa-users-viewfinder',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'unsubscribe_otp':{
+      title:'sᴇᴄᴜʀɪᴛʏ ᴏᴛᴘ ᴅɪsᴘᴀᴛᴄʜᴇʀ',
+      desc:'Send official Garena security verification code to any email.',
+      icon:'fa-solid fa-paper-plane',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'email',label:'ᴛᴀʀɢᴇᴛ ᴇᴍᴀɪʟ',placeholder:'user@example.com',type:'email'}
+      ]
+    },
+    'login_history':{
+      title:'ᴀᴜᴅɪᴛ ʟᴏɢɪɴ ʜɪsᴛᴏʀʏ',
+      desc:'Inspect recent login devices, architecture and RAM records.',
+      icon:'fa-solid fa-clock-rotate-left',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ / ɢᴀᴍᴇ ᴊᴡᴛ',placeholder:'Enter Access Token or JWT',type:'text'}]
+    },
+    'access_to_jwt':{
+      title:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ ᴛᴏ ᴊᴡᴛ',
+      desc:'Convert Garena access token into a valid game JWT.',
+      icon:'fa-solid fa-key',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'ban_account':{
+      title:'ᴀᴄᴄᴏᴜɴᴛ ʙᴀɴ ᴅɪsᴘᴀᴛᴄʜᴇʀ',
+      desc:'Dispatch ban request to account (irreversible).',
+      icon:'fa-solid fa-user-slash',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    }
+  };
+
+  const dynamicInputs = document.getElementById('dynamicInputs');
+  const toolTitle = document.getElementById('toolTitle');
+  const toolDesc = document.getElementById('toolDesc');
+  const toolIcon = document.getElementById('toolIcon');
+  const execBtn = document.getElementById('execBtn');
+  const btnSpinner = document.getElementById('btnSpinner');
+  const btnText = document.getElementById('btnText');
+  const resultBox = document.getElementById('resultBox');
+  const resultContent = document.getElementById('resultContent');
+  const copyResultBtn = document.getElementById('copyResultBtn');
+
+  function renderTool(action){
+    currentAction = action;
+    const cfg = TOOL_CONFIG[action];
+    toolTitle.textContent = cfg.title;
+    toolDesc.textContent = cfg.desc;
+    toolIcon.innerHTML = `<i class="${cfg.icon}"></i>`;
+
+    let html = '';
+    cfg.fields.forEach(f=>{
+      const opt = f.optional ? ' <span style="color:var(--text-muted);font-weight:400;font-size:0.65rem">(optional)</span>' : '';
+      html += `
+        <div class="form-group">
+          <label class="form-label">${f.label}${opt}</label>
+          <input type="${f.type}" id="field_${f.id}" class="cyber-input" placeholder="${f.placeholder}">
+        </div>`;
+    });
+    dynamicInputs.innerHTML = html;
+  }
+
+  renderTool('check_bind');
+
+  document.querySelectorAll('.tool-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      document.querySelectorAll('.tool-chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      renderTool(chip.dataset.action);
+      resultBox.style.display='none';
+    });
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  function showToast(msg,type='succ'){
+    const toastBox = document.getElementById('toastBox');
+    const div = document.createElement('div');
+    div.className = `toast-item ${type}`;
+    div.innerHTML = `<i class="fa-solid fa-${type==='succ'?'circle-check':'triangle-exclamation'}"></i><span>${msg}</span>`;
+    toastBox.appendChild(div);
+    setTimeout(()=>{div.style.opacity='0';setTimeout(()=>div.remove(),300)},3000);
+  }
+
+  execBtn.addEventListener('click',async()=>{
+    const cfg = TOOL_CONFIG[currentAction];
+    const payload = {action:currentAction};
+
+    for(let f of cfg.fields){
+      const el = document.getElementById(`field_${f.id}`);
+      const val = el ? el.value.trim() : '';
+      if(!val && !f.optional){
+        showToast(`Please fill in ${f.label}!`,'err');
+        el.focus();
+        return;
+      }
+      if(val) payload[f.id] = val;
+    }
+
+    execBtn.disabled = true;
+    btnSpinner.style.display = 'block';
+    btnText.innerHTML = 'ᴘʀᴏᴄᴇssɪɴɢ...';
+    resultBox.style.display = 'none';
+
+    try{
+      const res = await fetch('/api/execute',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if(res.ok && data.success){
+        resultContent.textContent = data.result;
+        resultBox.style.display = 'block';
+        showToast('Operation executed successfully!','succ');
+        logHistory(cfg.title,'SUCCESS');
+      }else{
+        resultContent.textContent = data.result || data.message || 'Operation failed.';
+        resultBox.style.display = 'block';
+        showToast(data.message || 'Operation encountered an issue.','err');
+        logHistory(cfg.title,'FAILED');
+      }
+    }catch(err){
+      showToast(`Network Error: ${err.message}`,'err');
+    }finally{
+      execBtn.disabled = false;
+      btnSpinner.style.display = 'none';
+      btnText.innerHTML = '<i class="fa-solid fa-bolt"></i> ᴇxᴇᴄᴜᴛᴇ ᴏᴘᴇʀᴀᴛɪᴏɴ';
+    }
+  });
+
+  copyResultBtn.addEventListener('click',()=>{
+    const txt = resultContent.textContent;
+    if(!txt) return;
+    navigator.clipboard.writeText(txt).then(()=>showToast('Result copied!','succ'));
+  });
+
+  function logHistory(name,status){
+    const emptyLogs = document.getElementById('emptyLogs');
+    if(emptyLogs) emptyLogs.style.display = 'none';
+    const logsList = document.getElementById('logsList');
+    const now = new Date().toTimeString().split(' ')[0];
+    const div = document.createElement('div');
+    div.style.cssText = 'padding:10px 14px;background:rgba(8,12,22,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:10px;display:flex;justify-content:space-between;align-items:center';
+    div.innerHTML = `
+      <div>
+        <span style="font-size:0.85rem;font-weight:600;color:#fff">${name}</span><br>
+        <small style="font-size:0.7rem;color:var(--text-muted)">${now}</small>
+      </div>
+      <span style="font-size:0.72rem;font-weight:700;color:var(--${status==='SUCCESS'?'green-status':'red-error'})">${status}</span>`;
+    logsList.prepend(div);
+  }
+});
+</script>
+</body>
+</html>
