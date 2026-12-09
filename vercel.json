@@ -5,7 +5,7 @@
       "src": "app.py",
       "use": "@vercel/python",
       "config": {
-        "maxLambdaSize": "15mb",
+        "maxLambdaSize": "30mb",
         "includeFiles": [
           "templates/**",
           "MajoRLogin_pb2.py",
@@ -14,7 +14,11 @@
       }
     }
   ],
-  "routes": [
-    { "src": "/(.*)", "dest": "app.py" }
-  ]
+  "routes": [{ "src": "/(.*)", "dest": "app.py" }],
+  "functions": {
+    "app.py": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
+  }
 }
