@@ -7,7 +7,7 @@ import urllib.parse
 import urllib3
 from datetime import datetime
 
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 import requests
@@ -19,55 +19,76 @@ try:
     import MajoRLogin_pb2 as mLpB
     import MajorLoginRes_pb2 as mLrPb
     PROTOBUF_OK = True
-except ImportError as e:
+except ImportError:
     PROTOBUF_OK = False
-    print(f"[WARN] Protobuf load failed: {e}")
+    print("[WARN] Protobuf modules not found!")
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "noyon-official-secret-key-change-me")
 
-# ═══════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════
 #  CONSTANTS
-# ═══════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════
 AeSkEy = b'Yg&tc%DEuh6%Zc^8'
 AeSiV  = b'6oyZDr22E3ychjM%'
 
 PLATFORM_MAP = {
     1: "Garena", 3: "Facebook", 4: "Guest", 5: "VK",
-    6: "Huawei", 7: "Apple", 8: "Google", 10: "GameCenter / Line",
+    6: "Huawei", 7: "Apple", 8: "Google", 10: "GameCenter/Line",
     11: "X (Twitter)", 13: "Apple ID", 28: "Line", 35: "TikTok",
 }
 
+UA_ANDROID = "GarenaMSDK/4.0.30"
+UA_MOBILE  = "Dalvik/2.1.0 (Linux; U; Android 11; SM-S908E Build/TP1A.220624.014)"
 UA_BROWSER = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
               "AppleWebKit/537.36 (KHTML, like Gecko) "
               "Chrome/120.0.0.0 Safari/537.36")
-UA_ANDROID = "GarenaMSDK/4.0.30"
-UA_MOBILE  = "Dalvik/2.1.0 (Linux; U; Android 11; SM-S908E Build/TP1A.220624.014)"
 
-# ═══════════════════════════════════════════════════════════
+GARENA_HEADERS = {
+    "User-Agent": UA_ANDROID,
+    "Content-Type": "application/x-www-form-urlencoded",
+}
+
+# ═══════════════════════════════════════════════════════════════
 #  HELPERS
-# ═══════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════
 def enc(d): return AES.new(AeSkEy, AES.MODE_CBC, AeSiV).encrypt(pad(d, 16))
 def dec(d): return unpad(AES.new(AeSkEy, AES.MODE_CBC, AeSiV).decrypt(d), 16)
 
-def ok(data=None, msg="Success"):
-    return jsonify({"success": True, "message": msg, "data": data or {}})
-
-def err(msg, code=400):
-    return jsonify({"success": False, "message": msg, "data": {}}), code
-
 def secs(s):
-    d, h = divmod(s, 86400); h, m = divmod(h, 3600); m, s = divmod(m, 60)
-    return f"{d}d {h}h {m}m {s}s"
+    try: s = int(s)
+    except: return "0s"
+    if s < 0: return "0s"
+    d, h = divmod(s, 86400)
+    h, m = divmod(h, 3600)
+    m, s = divmod(m, 60)
+    parts = []
+    if d: parts.append(f"{d}d")
+    if h: parts.append(f"{h}h")
+    if m: parts.append(f"{m}m")
+    if s or not parts: parts.append(f"{s}s")
+    return " ".join(parts)
+
+def header(t):
+    bar = "━" * 44
+    return f"{bar}\n  ◆ {t}\n{bar}"
+
+def footer(): return "━" * 44
+def jd(o): return json.dumps(o, indent=2, ensure_ascii=False)
+
+def safe_json(r):
+    try: return r.json()
+    except: return {"raw": r.text[:400], "status": r.status_code}
 
 def get_player_info(tok):
     try:
         url = f"https://api-otrss.garena.com/support/callback/?access_token={tok}"
         r = requests.get(url, headers={"User-Agent": UA_BROWSER},
-                         timeout=15, allow_redirects=True)
+                         timeout=12, allow_redirects=True)
         q = urllib.parse.parse_qs(urllib.parse.urlparse(r.url).query)
         return {
             "uid": q.get("account_id", ["Unknown"])[0],
-            "nickname": q.get("nickname", ["Unknown"])[0],
+            "nickname": urllib.parse.unquote(q.get("nickname", ["Unknown"])[0]),
             "region": q.get("region", ["Unknown"])[0],
         }
     except Exception:
@@ -78,12 +99,61 @@ def get_bind_info(tok):
         r = requests.get(
             "https://100067.connect.garena.com/game/account_security/bind:get_bind_info",
             params={'app_id': "100067", 'access_token': tok},
-            headers={'User-Agent': UA_ANDROID,
-                     'Connection': "Keep-Alive",
-                     'Accept-Encoding': "gzip"},
-            timeout=15,
-        )
-        return r.json()
+            headers={'User-Agent': UA_ANDROID, 'Connection': "Keep-Alive",
+                     'Accept-Encoding': "gzip"}, timeout=12)
+        return safe_json(r)
+    except Exception as e:
+        return {"result": -1, "error": str(e)}
+
+def send_otp_api(tok, email):
+    try:
+        r = requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:send_otp",
+            headers=GARENA_HEADERS,
+            data={"email": email, "locale": "en_PK", "region": "PK",
+                  "app_id": "100067", "access_token": tok}, timeout=15)
+        return safe_json(r)
+    except Exception as e:
+        return {"result": -1, "error": str(e)}
+
+def verify_otp_api(tok, email, otp, with_code=False):
+    try:
+        payload = {"email": email, "app_id": "100067", "access_token": tok, "otp": otp}
+        if with_code:
+            payload["code"] = otp
+            payload["type"] = "1"
+        r = requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:verify_otp",
+            headers=GARENA_HEADERS, data=payload, timeout=15)
+        return safe_json(r)
+    except Exception as e:
+        return {"result": -1, "error": str(e)}
+
+def verify_identity_api(tok, email, method, code):
+    try:
+        if method == "1":
+            payload = {"email": email, "app_id": "100067",
+                       "access_token": tok, "otp": code}
+        else:
+            sc_hash = hashlib.sha256(code.encode()).hexdigest()
+            payload = {"email": email, "app_id": "100067",
+                       "access_token": tok, "secondary_password": sc_hash}
+        r = requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:verify_identity",
+            headers=GARENA_HEADERS, data=payload, timeout=15)
+        return safe_json(r)
+    except Exception as e:
+        return {"result": -1, "error": str(e)}
+
+def create_bind_api(tok, email, verifier, sec):
+    try:
+        r = requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:create_bind_request",
+            headers=GARENA_HEADERS,
+            data={"email": email, "app_id": "100067", "access_token": tok,
+                  "verifier_token": verifier, "secondary_password": sec},
+            timeout=15)
+        return safe_json(r)
     except Exception as e:
         return {"result": -1, "error": str(e)}
 
@@ -154,7 +224,7 @@ def _history(data):
     while off < len(data):
         tag, off = _varint(data, off)
         wt, f = tag & 7, tag >> 3
-        if wt == 0: v, off = _varint(data, off)
+        if wt == 0: _, off = _varint(data, off)
         elif wt == 2:
             ln, off = _varint(data, off)
             v = data[off:off+ln]; off += ln
@@ -162,280 +232,363 @@ def _history(data):
         else: break
     return recs
 
-# ═══════════════════════════════════════════════════════════
-#  ROUTES
-# ═══════════════════════════════════════════════════════════
-@app.route("/")
-def home():
-    return render_template("index.html")
-
-# ── Bind Info ──────────────────────────────────────────────
-@app.route("/api/bind-info", methods=["POST"])
-def api_bind_info():
-    tok = (request.json or {}).get("access_token", "").strip()
-    if not tok: return err("Access token required")
+# ═══════════════════════════════════════════════════════════════
+#  HANDLERS
+# ═══════════════════════════════════════════════════════════════
+def h_check_bind(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
     player = get_player_info(tok)
     bind = get_bind_info(tok)
     email = bind.get("email", "")
     email_to_be = bind.get("email_to_be", "")
     cd = bind.get("request_exec_countdown", 0)
-    return ok({
-        "player": player,
-        "email": email or None,
-        "pending_email": email_to_be or None,
-        "countdown": secs(cd) if email_to_be else None,
-        "result": bind.get("result", -1),
-    })
+    result = bind.get("result", -1)
 
-# ── Bind Email ─────────────────────────────────────────────
-@app.route("/api/bind/send-otp", methods=["POST"])
-def bind_send_otp():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    if not tok or not email: return err("Token & email required")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:send_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "locale": "en_PK", "region": "PK",
-              "app_id": "100067", "access_token": tok}, timeout=20)
-    return ok({"raw": r.json()}) if r.status_code == 200 else err(r.text)
-
-@app.route("/api/bind/verify-otp", methods=["POST"])
-def bind_verify_otp():
-    d = request.json or {}
-    tok, email, otp = (d.get("access_token", "").strip(),
-                       d.get("email", "").strip(),
-                       d.get("otp", "").strip())
-    if not all([tok, email, otp]): return err("Missing fields")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:verify_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"app_id": "100067", "access_token": tok, "email": email,
-              "code": otp, "otp": otp, "type": "1"}, timeout=20)
-    js = r.json()
-    if not js.get("verifier_token"):
-        return err("No verifier_token received")
-    return ok({"verifier_token": js["verifier_token"]})
-
-@app.route("/api/bind/create", methods=["POST"])
-def bind_create():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    vt, sc = d.get("verifier_token", "").strip(), d.get("security_code", "").strip()
-    if not all([tok, email, vt, sc]): return err("Missing fields")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:create_bind_request",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "app_id": "100067", "access_token": tok,
-              "verifier_token": vt, "secondary_password": sc}, timeout=20)
-    return ok({"raw": r.json()})
-
-# ── Change Bind ────────────────────────────────────────────
-@app.route("/api/change/send-old-otp", methods=["POST"])
-def change_send_old_otp():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    if not tok or not email: return err("Token & email required")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:send_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "locale": "en_PK", "region": "PK",
-              "app_id": "100067", "access_token": tok}, timeout=20)
-    return ok({"raw": r.json()})
-
-@app.route("/api/change/verify-old", methods=["POST"])
-def change_verify_old():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    method = d.get("method")  # 'otp' or 'code'
-    if method == "otp":
-        payload = {"email": email, "app_id": "100067",
-                   "access_token": tok, "otp": d.get("otp", "").strip()}
+    lines = [header("ᴀᴄᴄᴏᴜɴᴛ ʙɪɴᴅ ɪɴғᴏʀᴍᴀᴛɪᴏɴ"), ""]
+    lines.append("▸ ᴘʟᴀʏᴇʀ ɪɴғᴏʀᴍᴀᴛɪᴏɴ")
+    lines.append(f"  ├─ ɴɪᴄᴋɴᴀᴍᴇ    : {player['nickname']}")
+    lines.append(f"  ├─ ᴜɪᴅ         : {player['uid']}")
+    lines.append(f"  └─ ʀᴇɢɪᴏɴ      : {player['region']}")
+    lines.append("")
+    lines.append("▸ ʙɪɴᴅ ɪɴғᴏʀᴍᴀᴛɪᴏɴ")
+    lines.append(f"  ├─ ᴄᴜʀʀᴇɴᴛ ᴇᴍᴀɪʟ : {email if email else '(not set)'}")
+    if email_to_be:
+        lines.append(f"  ├─ ᴘᴇɴᴅɪɴɢ ᴇᴍᴀɪʟ : {email_to_be}")
+        lines.append(f"  ├─ ᴄᴏᴜɴᴛᴅᴏᴡɴ     : {secs(cd)}")
     else:
-        sc = d.get("security_code", "").strip()
-        payload = {"email": email, "app_id": "100067",
-                   "access_token": tok,
-                   "secondary_password": hashlib.sha256(sc.encode()).hexdigest()}
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:verify_identity",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data=payload, timeout=20)
-    js = r.json()
-    if not js.get("identity_token"):
-        return err("Identity verification failed")
-    return ok({"identity_token": js["identity_token"]})
+        lines.append(f"  ├─ ᴘᴇɴᴅɪɴɢ ᴇᴍᴀɪʟ : (none)")
+    status = "✓ sᴜᴄᴄᴇss" if result == 0 else f"✗ ғᴀɪʟᴇᴅ (code {result})"
+    lines.append(f"  └─ ᴀᴘɪ sᴛᴀᴛᴜs    : {status}")
+    lines.append("")
+    lines.append(footer())
+    return "\n".join(lines)
 
-@app.route("/api/change/send-new-otp", methods=["POST"])
-def change_send_new_otp():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    if not tok or not email: return err("Token & email required")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:send_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "locale": "en_PK", "region": "PK",
-              "app_id": "100067", "access_token": tok}, timeout=20)
-    return ok({"raw": r.json()})
 
-@app.route("/api/change/verify-new", methods=["POST"])
-def change_verify_new():
-    d = request.json or {}
-    tok, email, otp = (d.get("access_token", "").strip(),
-                       d.get("email", "").strip(),
-                       d.get("otp", "").strip())
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:verify_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "app_id": "100067",
-              "access_token": tok, "otp": otp}, timeout=20)
-    js = r.json()
-    if not js.get("verifier_token"):
-        return err("No verifier_token")
-    return ok({"verifier_token": js["verifier_token"]})
-
-@app.route("/api/change/create", methods=["POST"])
-def change_create():
-    d = request.json or {}
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:create_rebind_request",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"identity_token": d.get("identity_token", ""),
-              "email": d.get("email", ""),
-              "app_id": "100067",
-              "verifier_token": d.get("verifier_token", ""),
-              "access_token": d.get("access_token", "")}, timeout=20)
-    return ok({"raw": r.json()})
-
-# ── Unbind ─────────────────────────────────────────────────
-@app.route("/api/unbind/send-otp", methods=["POST"])
-def unbind_send_otp():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    if not tok or not email: return err("Token & email required")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:send_otp",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"email": email, "locale": "en_PK", "region": "PK",
-              "app_id": "100067", "access_token": tok}, timeout=20)
-    return ok({"raw": r.json()})
-
-@app.route("/api/unbind/verify", methods=["POST"])
-def unbind_verify():
-    d = request.json or {}
-    tok, email = d.get("access_token", "").strip(), d.get("email", "").strip()
-    method = d.get("method")
-    if method == "otp":
-        payload = {"email": email, "app_id": "100067",
-                   "access_token": tok, "otp": d.get("otp", "").strip()}
-    else:
-        sc = d.get("security_code", "").strip()
-        payload = {"email": email, "app_id": "100067",
-                   "access_token": tok,
-                   "secondary_password": hashlib.sha256(sc.encode()).hexdigest()}
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:verify_identity",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data=payload, timeout=20)
-    js = r.json()
-    if not js.get("identity_token"):
-        return err("Identity verification failed")
-    return ok({"identity_token": js["identity_token"]})
-
-@app.route("/api/unbind/create", methods=["POST"])
-def unbind_create():
-    d = request.json or {}
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:create_unbind_request",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"app_id": "100067",
-              "access_token": d.get("access_token", ""),
-              "identity_token": d.get("identity_token", "")}, timeout=20)
-    return ok({"raw": r.json()})
-
-# ── Cancel Bind ────────────────────────────────────────────
-@app.route("/api/cancel-bind", methods=["POST"])
-def cancel_bind():
-    tok = (request.json or {}).get("access_token", "").strip()
-    if not tok: return err("Token required")
-    r = requests.post(
-        "https://100067.connect.garena.com/game/account_security/bind:cancel_request",
-        headers={"User-Agent": UA_ANDROID,
-                 "Content-Type": "application/x-www-form-urlencoded"},
-        data={"app_id": "100067", "access_token": tok}, timeout=20)
-    return ok({"raw": r.json()})
-
-# ── EAT → Access Token ─────────────────────────────────────
-@app.route("/api/eat-to-token", methods=["POST"])
-def eat_to_token():
-    raw = (request.json or {}).get("eat", "").strip()
-    if not raw: return err("EAT token required")
+def h_eat_to_token(d):
+    raw = d.get("eat", "").strip()
+    if not raw: return "❌ EAT token or URL required."
     eat = raw
     if "http" in raw or "?" in raw:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(raw).query)
         eat = q.get("eat", [""])[0]
-    if not eat: return err("No eat param found")
+    if not eat: return "❌ No 'eat' parameter found in URL."
+
     try:
         r = requests.get(
             f"https://api-otrss.garena.com/support/callback/?access_token={eat}",
             headers={"User-Agent": UA_BROWSER},
-            allow_redirects=True, timeout=20)
+            allow_redirects=True, timeout=15)
         p = urllib.parse.parse_qs(urllib.parse.urlparse(r.url).query)
-        if "access_token" not in p: return err("EAT expired or invalid")
-        return ok({
-            "access_token": p["access_token"][0],
-            "nickname": urllib.parse.unquote(p.get("nickname", [""])[0]),
-            "account_id": p.get("account_id", [""])[0],
-            "region": p.get("region", [""])[0],
-        })
+        if "access_token" not in p:
+            return "❌ EAT expired or invalid. Could not extract access_token."
+        return "\n".join([
+            header("ᴇᴀᴛ → ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ"), "",
+            "▸ ᴘʟᴀʏᴇʀ ᴅᴇᴛᴀɪʟs",
+            f"  ├─ ɴɪᴄᴋɴᴀᴍᴇ     : {urllib.parse.unquote(p.get('nickname', [''])[0])}",
+            f"  ├─ ᴀᴄᴄᴏᴜɴᴛ ɪᴅ   : {p.get('account_id', [''])[0]}",
+            f"  └─ ʀᴇɢɪᴏɴ       : {p.get('region', [''])[0]}",
+            "", "▸ ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ",
+            f"  {p['access_token']}", "", footer(),
+        ])
     except Exception as e:
-        return err(str(e))
+        return f"❌ Connection failed: {e}"
 
-# ── Revoke Token ───────────────────────────────────────────
-@app.route("/api/revoke-token", methods=["POST"])
-def revoke_token():
-    tok = (request.json or {}).get("access_token", "").strip()
-    if not tok: return err("Token required")
+
+def h_bind_email(d):
+    tok = d.get("token", "").strip()
+    email = d.get("email", "").strip()
+    otp = d.get("otp", "").strip()
+    sec = d.get("sec", "").strip()
+
+    if not tok or not email:
+        return "❌ Access token and email are required."
+
+    if not otp and not sec:
+        send_r = send_otp_api(tok, email)
+        if send_r.get("result") != 0 and "error" not in send_r:
+            return f"❌ Send OTP failed:\n{jd(send_r)}"
+        return "\n".join([
+            header("ᴏᴛᴘ sᴇɴᴛ sᴜᴄᴄᴇssғᴜʟʟʏ"), "",
+            f"📧 OTP has been sent to: {email}", "",
+            "▸ ɴᴇxᴛ sᴛᴇᴘ",
+            "  1. Check your email inbox",
+            "  2. Copy the 6-digit OTP",
+            "  3. Fill OTP + Security Code fields",
+            "  4. Click EXECUTE OPERATION again",
+            "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(send_r), "", footer(),
+        ])
+
+    if not otp: return "❌ Please fill OTP CODE field."
+    if not sec: return "❌ Please fill 6-DIGIT SECURITY CODE field."
+    if len(sec) != 6 or not sec.isdigit():
+        return "❌ Security code must be exactly 6 digits."
+
+    verify_r = verify_otp_api(tok, email, otp, with_code=True)
+    verifier = verify_r.get("verifier_token")
+    if not verifier:
+        return f"❌ OTP verification failed:\n{jd(verify_r)}"
+
+    bind_r = create_bind_api(tok, email, verifier, sec)
+    return "\n".join([
+        header("ᴇᴍᴀɪʟ ʙᴏᴜɴᴅ sᴜᴄᴄᴇssғᴜʟʟʏ ✓"), "",
+        f"▸ ᴇᴍᴀɪʟ  : {email}",
+        f"▸ sᴛᴀᴛᴜs : ᴄᴏᴍᴘʟᴇᴛᴇᴅ",
+        "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(bind_r), "", footer(),
+    ])
+
+
+def h_unbind_email(d):
+    tok = d.get("token", "").strip()
+    method = str(d.get("method", "")).strip()
+    code = d.get("code", "").strip()
+
+    if not tok: return "❌ Access token required."
+    if method not in ("1", "2"):
+        return "❌ Method must be 1 (OTP) or 2 (Security Code)."
+
+    bind = get_bind_info(tok)
+    email = bind.get("email", "")
+    if not email:
+        return "❌ No email currently bound. Cannot unbind."
+
+    if method == "1" and not code:
+        send_r = send_otp_api(tok, email)
+        return "\n".join([
+            header("ᴏᴛᴘ sᴇɴᴛ ᴛᴏ ʙᴏᴜɴᴅ ᴇᴍᴀɪʟ"), "",
+            f"📧 OTP sent to: {email}", "",
+            "▸ ɴᴇxᴛ sᴛᴇᴘ",
+            "  1. Check email inbox",
+            "  2. Copy the OTP",
+            "  3. Fill CODE field",
+            "  4. Click EXECUTE OPERATION again",
+            "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(send_r), "", footer(),
+        ])
+
+    if not code:
+        return "❌ Please fill CODE field (OTP or 6-digit security code)."
+
+    verify_r = verify_identity_api(tok, email, method, code)
+    identity = verify_r.get("identity_token")
+    if not identity:
+        return f"❌ Identity verification failed:\n{jd(verify_r)}"
+
+    try:
+        unbind_r = safe_json(requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:create_unbind_request",
+            headers=GARENA_HEADERS,
+            data={"app_id": "100067", "access_token": tok,
+                  "identity_token": identity}, timeout=15))
+    except Exception as e:
+        return f"❌ Unbind request failed: {e}"
+
+    return "\n".join([
+        header("ᴇᴍᴀɪʟ ᴜɴʙᴏᴜɴᴅ sᴜᴄᴄᴇssғᴜʟʟʏ ✓"), "",
+        f"▸ ᴇᴍᴀɪʟ  : {email}",
+        f"▸ ᴍᴇᴛʜᴏᴅ : {'OTP' if method == '1' else 'Security Code'}",
+        "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(unbind_r), "", footer(),
+    ])
+
+
+def h_change_bind(d):
+    tok = d.get("token", "").strip()
+    method = str(d.get("method", "")).strip()
+    old_code = d.get("old_code", "").strip()
+    new_email = d.get("new_email", "").strip()
+    new_otp = d.get("new_otp", "").strip()
+
+    if not tok or not new_email:
+        return "❌ Access token and new email are required."
+    if method not in ("1", "2"):
+        return "❌ Method must be 1 (OTP) or 2 (Security Code)."
+
+    identity = session.get("change_identity")
+    sess_token = session.get("change_token")
+    sess_email = session.get("change_email")
+
+    if identity and (sess_token != tok or sess_email != new_email):
+        session.pop("change_identity", None)
+        session.pop("change_token", None)
+        session.pop("change_email", None)
+        identity = None
+
+    if not identity:
+        if not old_code:
+            return "❌ Please fill OLD EMAIL OTP/SECURITY CODE field."
+
+        bind = get_bind_info(tok)
+        old_email = bind.get("email", "")
+        if not old_email:
+            return "❌ No email currently bound. Cannot change."
+
+        verify_r = verify_identity_api(tok, old_email, method, old_code)
+        ident = verify_r.get("identity_token")
+        if not ident:
+            return f"❌ Old email verification failed:\n{jd(verify_r)}"
+
+        session["change_identity"] = ident
+        session["change_token"] = tok
+        session["change_email"] = new_email
+
+        send_r = send_otp_api(tok, new_email)
+        return "\n".join([
+            header("ᴏʟᴅ ᴇᴍᴀɪʟ ᴠᴇʀɪғɪᴇᴅ ✓"), "",
+            f"▸ ᴏʟᴅ ᴇᴍᴀɪʟ : {old_email}",
+            f"▸ ɴᴇᴡ ᴇᴍᴀɪʟ : {new_email}",
+            f"▸ ᴏᴛᴘ sᴛᴀᴛᴜs: {'Sent ✓' if send_r.get('result') == 0 else 'Check response'}",
+            "", "▸ ɴᴇxᴛ sᴛᴇᴘ",
+            "  1. Check NEW email inbox",
+            "  2. Copy the OTP",
+            "  3. Fill NEW EMAIL OTP CODE field",
+            "  4. Click EXECUTE OPERATION again",
+            "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(send_r), "", footer(),
+        ])
+
+    if not new_otp:
+        return "📧 Please fill NEW EMAIL OTP CODE field and click Execute again."
+
+    verify_new = verify_otp_api(tok, new_email, new_otp)
+    verifier = verify_new.get("verifier_token")
+    if not verifier:
+        return f"❌ New OTP verification failed:\n{jd(verify_new)}"
+
+    try:
+        rebind_r = safe_json(requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:create_rebind_request",
+            headers=GARENA_HEADERS,
+            data={"identity_token": identity, "email": new_email,
+                  "app_id": "100067", "verifier_token": verifier,
+                  "access_token": tok}, timeout=15))
+    except Exception as e:
+        return f"❌ Rebind failed: {e}"
+    finally:
+        session.pop("change_identity", None)
+        session.pop("change_token", None)
+        session.pop("change_email", None)
+
+    return "\n".join([
+        header("ᴇᴍᴀɪʟ ᴄʜᴀɴɢᴇᴅ sᴜᴄᴄᴇssғᴜʟʟʏ ✓"), "",
+        f"▸ ɴᴇᴡ ᴇᴍᴀɪʟ : {new_email}",
+        f"▸ sᴛᴀᴛᴜs    : ᴄᴏᴍᴘʟᴇᴛᴇᴅ",
+        "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(rebind_r), "", footer(),
+    ])
+
+
+def h_cancel_bind(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
+    try:
+        r = safe_json(requests.post(
+            "https://100067.connect.garena.com/game/account_security/bind:cancel_request",
+            headers=GARENA_HEADERS,
+            data={"app_id": "100067", "access_token": tok}, timeout=15))
+    except Exception as e:
+        return f"❌ Cancel failed: {e}"
+    return "\n".join([
+        header("ᴄᴀɴᴄᴇʟ ʀᴇǫᴜᴇsᴛ sᴇɴᴛ ✓"), "",
+        "▸ Pending bind request has been cancelled.",
+        "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(r), "", footer(),
+    ])
+
+
+def h_revoke_token(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
     player = get_player_info(tok)
-    if player["uid"] == "Unknown": return err("Token already invalid/expired")
-    r = requests.get(
-        f"https://100067.connect.garena.com/oauth/logout"
-        f"?access_token={tok}"
-        f"&refresh_token=1380dcb63ab3a077dc05bdf0b25ba4497c403a5b4eae96d7203010eafa6c83a8",
-        headers={"User-Agent": UA_BROWSER}, timeout=20)
-    if r.status_code == 200 and "error" not in r.text:
-        return ok({"player": player})
-    return err("Failed to revoke token")
+    if player["uid"] == "Unknown":
+        return "❌ Token is already invalid, expired, or revoked."
+    try:
+        r = requests.get(
+            f"https://100067.connect.garena.com/oauth/logout"
+            f"?access_token={tok}"
+            f"&refresh_token=1380dcb63ab3a077dc05bdf0b25ba4497c403a5b4eae96d7203010eafa6c83a8",
+            headers={"User-Agent": UA_BROWSER}, timeout=15)
+        if r.status_code == 200 and "error" not in r.text:
+            return "\n".join([
+                header("ᴛᴏᴋᴇɴ ʀᴇᴠᴏᴋᴇᴅ ✓"), "",
+                f"▸ ɴɪᴄᴋɴᴀᴍᴇ : {player['nickname']}",
+                f"▸ ᴜɪᴅ      : {player['uid']}",
+                f"▸ ʀᴇɢɪᴏɴ   : {player['region']}",
+                f"▸ sᴛᴀᴛᴜs   : Successfully Logged Out & Revoked",
+                "", footer(),
+            ])
+        return f"❌ Failed to revoke: HTTP {r.status_code}"
+    except Exception as e:
+        return f"❌ Revoke failed: {e}"
 
-# ── Login History ──────────────────────────────────────────
-@app.route("/api/login-history", methods=["POST"])
-def login_history():
-    if not PROTOBUF_OK: return err("Protobuf modules missing")
-    tok = (request.json or {}).get("token", "").strip()
-    if not tok: return err("Token required")
+
+def h_bound_accounts(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
+    try:
+        r = requests.get(
+            "https://100067.connect.garena.com/bind/app/platform/info/get",
+            params={"access_token": tok},
+            headers={"User-Agent": UA_ANDROID, "Connection": "Keep-Alive",
+                     "Accept-Encoding": "gzip"}, timeout=15)
+        if r.status_code != 200:
+            return f"❌ HTTP {r.status_code}: {r.text[:150]}"
+        data = r.json()
+    except Exception as e:
+        return f"❌ Failed: {e}"
+
+    bound = data.get("bounded_accounts", [])
+    avail = data.get("available_platforms", [])
+
+    lines = [header("ᴘʟᴀᴛғᴏʀᴍ ʙɪɴᴅ ɪɴғᴏ"), "", "▸ ʙᴏᴜɴᴅ ᴀᴄᴄᴏᴜɴᴛs"]
+    if not bound:
+        lines.append("  └─ (No third-party platforms bound)")
+    else:
+        for i, p in enumerate(bound):
+            name = PLATFORM_MAP.get(p, f"Unknown ({p})")
+            prefix = "└─" if i == len(bound) - 1 else "├─"
+            lines.append(f"  {prefix} {name}")
+    lines.append("")
+    lines.append("▸ ᴀᴠᴀɪʟᴀʙʟᴇ ᴘʟᴀᴛғᴏʀᴍs")
+    if not avail:
+        lines.append("  └─ (None available)")
+    else:
+        for i, p in enumerate(avail):
+            name = PLATFORM_MAP.get(p, f"Unknown ({p})")
+            prefix = "└─" if i == len(avail) - 1 else "├─"
+            lines.append(f"  {prefix} {name}")
+    lines.append("")
+    lines.append(footer())
+    return "\n".join(lines)
+
+
+def h_unsubscribe_otp(d):
+    tok = d.get("token", "").strip()
+    email = d.get("email", "").strip()
+    if not tok or not email:
+        return "❌ Access token and email are required."
+    send_r = send_otp_api(tok, email)
+    ok_flag = "✓ sᴇɴᴛ" if send_r.get("result") == 0 else "✗ ғᴀɪʟᴇᴅ"
+    return "\n".join([
+        header("sᴇᴄᴜʀɪᴛʏ ᴏᴛᴘ " + ok_flag), "",
+        f"▸ ᴇᴍᴀɪʟ   : {email}",
+        f"▸ ᴘᴜʀᴘᴏsᴇ : Verification OTP",
+        "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", jd(send_r), "", footer(),
+    ])
+
+
+def h_login_history(d):
+    if not PROTOBUF_OK:
+        return "❌ Protobuf modules missing on server."
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token or JWT required."
 
     jwt = None
     if tok.startswith("ey") and "." in tok:
         jwt = tok
     else:
-        # resolve open_id
         oId = None
         try:
             r = requests.get(
                 f"https://100067.connect.garena.com/oauth/token/inspect?token={tok}",
                 headers={"User-Agent": UA_BROWSER}, timeout=10).json()
             oId = r.get("open_id")
-        except Exception: pass
+        except: pass
         if not oId:
             try:
                 r = requests.get(
@@ -449,8 +602,8 @@ def login_history():
                         json={"app_id": 100067, "login_id": str(uid)},
                         verify=False, timeout=10).json()
                     oId = r2.get("open_id")
-            except Exception: pass
-        if not oId: return err("Failed to extract Open ID")
+            except: pass
+        if not oId: return "❌ Failed to extract Open ID. Token may be invalid."
 
         for p_type in [8, 3, 4, 6]:
             try:
@@ -462,21 +615,20 @@ def login_history():
                              "X-GA": "v1 1",
                              "X-Unity-Version": "2018.4.11f1",
                              "ReleaseVersion": "OB55"},
-                    data=body, timeout=15, verify=False)
+                    data=body, timeout=12, verify=False)
                 if r.status_code == 200:
                     try:
                         res = mLrPb.MajorLoginRes()
                         res.ParseFromString(dec(r.content))
-                    except Exception:
+                    except:
                         res = mLrPb.MajorLoginRes()
                         res.ParseFromString(r.content)
                     if res.token:
                         jwt = res.token
                         break
-            except Exception: continue
-        if not jwt: return err("MajorLogin failed for all platforms")
+            except: continue
+        if not jwt: return "❌ MajorLogin failed across all platforms."
 
-    # decode JWT payload
     player = {}
     try:
         p_b64 = jwt.split(".")[1]
@@ -488,84 +640,167 @@ def login_history():
             "region": pl.get("lock_region", "Unknown"),
             "platform": PLATFORM_MAP.get(pl.get("external_type", 0), "Unknown"),
         }
-    except Exception:
-        pass
+    except: pass
 
-    # fetch login history
     try:
         r = requests.post(
             "https://client.ind.freefiremobile.com/GetLoginHistory",
             headers={"Authorization": f"Bearer {jwt}",
                      "X-Unity-Version": "2018.4.11f1",
-                     "X-GA": "v1 1",
-                     "ReleaseVersion": "OB55",
+                     "X-GA": "v1 1", "ReleaseVersion": "OB55",
                      "Content-Type": "application/x-www-form-urlencoded",
                      "User-Agent": UA_MOBILE,
                      "Host": "client.ind.freefiremobile.com",
                      "Connection": "close"},
-            data=enc(b""), timeout=20, verify=False)
-        if r.status_code != 200: return err(f"History HTTP {r.status_code}")
+            data=enc(b""), timeout=15, verify=False)
+        if r.status_code != 200:
+            return f"❌ History HTTP {r.status_code}"
         try: raw = dec(r.content)
-        except Exception: raw = r.content
+        except: raw = r.content
         recs = _history(raw)
-        out = []
+    except Exception as e:
+        return f"❌ History fetch failed: {e}"
+
+    lines = [header("ʟᴏɢɪɴ ʜɪsᴛᴏʀʏ ᴀᴜᴅɪᴛ"), ""]
+    if player.get("nickname"):
+        lines.append("▸ ᴘʟᴀʏᴇʀ")
+        lines.append(f"  ├─ ɴɪᴄᴋɴᴀᴍᴇ : {player.get('nickname')}")
+        lines.append(f"  ├─ ᴜɪᴅ      : {player.get('account_id')}")
+        lines.append(f"  ├─ ᴘʟᴀᴛғᴏʀᴍ : {player.get('platform')}")
+        lines.append(f"  └─ ʀᴇɢɪᴏɴ   : {player.get('region')}")
+        lines.append("")
+
+    if not recs:
+        lines.append("▸ No login history records found.")
+    else:
+        lines.append(f"▸ {len(recs)} ʟᴏɢɪɴ ʀᴇᴄᴏʀᴅ(s)")
         for i, rec in enumerate(recs, 1):
             ts = rec.get("ts", 0)
             try: date = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
-            except Exception: date = "Invalid"
-            out.append({
-                "index": i, "timestamp": ts, "date": date,
-                "device": rec.get("dev", "Unknown"),
-                "arch": rec.get("arch", "Unknown"),
-                "ram": rec.get("ram", 0),
-            })
-        return ok({"player": player, "records": out})
-    except Exception as e:
-        return err(str(e))
+            except: date = "Invalid"
+            lines.append(f"  ┌─ ʀᴇᴄᴏʀᴅ #{i}")
+            lines.append(f"  ├─ ᴅᴀᴛᴇ   : {date}")
+            lines.append(f"  ├─ ᴅᴇᴠɪᴄᴇ : {rec.get('dev', 'Unknown')}")
+            lines.append(f"  ├─ ᴀʀᴄʜ   : {rec.get('arch', 'Unknown')}")
+            lines.append(f"  └─ ʀᴀᴍ    : {rec.get('ram', 0)} MB")
+    lines.append("")
+    lines.append(footer())
+    return "\n".join(lines)
 
-# ── Bound Accounts ─────────────────────────────────────────
-@app.route("/api/bound-accounts", methods=["POST"])
-def bound_accounts():
-    tok = (request.json or {}).get("access_token", "").strip()
-    if not tok: return err("Token required")
-    try:
-        r = requests.get(
-            "https://100067.connect.garena.com/bind/app/platform/info/get",
-            params={"access_token": tok},
-            headers={"User-Agent": UA_ANDROID,
-                     "Connection": "Keep-Alive",
-                     "Accept-Encoding": "gzip"}, timeout=15)
-        if r.status_code != 200: return err(f"HTTP {r.status_code}")
-        d = r.json()
-        return ok({
-            "bound": [{"id": p, "name": PLATFORM_MAP.get(p, f"Unknown ({p})")}
-                      for p in d.get("bounded_accounts", [])],
-            "available": [{"id": p, "name": PLATFORM_MAP.get(p, f"Unknown ({p})")}
-                          for p in d.get("available_platforms", [])],
-        })
-    except Exception as e:
-        return err(str(e))
 
-# ── Access → JWT ───────────────────────────────────────────
-@app.route("/api/access-to-jwt", methods=["POST"])
-def access_to_jwt():
-    tok = (request.json or {}).get("access_token", "").strip()
-    if not tok: return err("Token required")
+def h_access_to_jwt(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
     try:
         r = requests.get(
             f"https://acesstojwt-sigma.vercel.app/token?access_token={tok}",
             headers={"User-Agent": UA_BROWSER}, timeout=25)
-        if r.status_code != 200: return err(f"HTTP {r.status_code}")
+        if r.status_code != 200:
+            return f"❌ HTTP {r.status_code}: {r.text[:150]}"
         raw = r.text.strip()
         jwt = None
         try:
             j = json.loads(raw)
-            if isinstance(j, dict) and "token" in j: jwt = j["token"]
-        except Exception: jwt = raw
-        if not jwt or len(jwt) < 20: return err("Invalid token format")
-        return ok({"jwt": jwt})
+            if isinstance(j, dict) and "token" in j:
+                jwt = j["token"]
+        except: jwt = raw
+        if not jwt or len(jwt) < 20:
+            return f"❌ Invalid token format.\nRaw: {raw[:200]}"
+        return "\n".join([
+            header("ᴊᴡᴛ ᴛᴏᴋᴇɴ ɢᴇɴᴇʀᴀᴛᴇᴅ ✓"), "",
+            "▸ ɢᴀᴍᴇ ᴊᴡᴛ ᴛᴏᴋᴇɴ", "", f"  {jwt}", "", footer(),
+        ])
     except Exception as e:
-        return err(str(e))
+        return f"❌ Connection failed: {e}"
+
+
+def h_ban_account(d):
+    tok = d.get("token", "").strip()
+    if not tok: return "❌ Access token required."
+    try:
+        r = requests.get(
+            f"https://toji-api-jwt.vercel.app/ban?token={tok}",
+            headers={"User-Agent": UA_BROWSER}, timeout=25)
+        try: body = jd(r.json())
+        except: body = r.text
+        return "\n".join([
+            header("ʙᴀɴ ʀᴇǫᴜᴇsᴛ ᴅɪsᴘᴀᴛᴄʜᴇᴅ"), "",
+            f"▸ HTTP Status : {r.status_code}",
+            "", "▸ sᴇʀᴠᴇʀ ʀᴇsᴘᴏɴsᴇ", body, "", footer(),
+        ])
+    except Exception as e:
+        return f"❌ Ban request failed: {e}"
+
+
+def h_owner_details(d):
+    return "\n".join([
+        header("ᴏᴡɴᴇʀ ᴅᴇᴛᴀɪʟs"), "",
+        "▸ ᴅᴇᴠᴇʟᴏᴘᴇʀ ɪɴғᴏ",
+        "  ├─ ɴᴀᴍᴇ      : @scnoyon11",
+        "  ├─ ᴛᴇʟᴇɢʀᴀᴍ  : @scnoyon11",
+        "  ├─ ᴄʜᴀɴɴᴇʟ   : @noyon_official_info",
+        "  ├─ ᴡʜᴀᴛsᴀᴘᴘ  : +8801717897877",
+        "  └─ ᴠᴇʀsɪᴏɴ   : v2.0 (Premium / Secure)",
+        "",
+        "▸ sᴘᴇᴄɪᴀʟ ɴᴏᴛᴇ",
+        "  Thank you for using NOYON OFFICIAL!",
+        "  This tool was created to provide a fast, secure,",
+        "  and reliable way to manage Garena Bind Accounts.",
+        "  Please report any bugs directly on Telegram.",
+        "", footer(),
+    ])
+
+
+# ═══════════════════════════════════════════════════════════════
+#  ROUTES
+# ═══════════════════════════════════════════════════════════════
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+@app.route("/api/execute", methods=["POST"])
+def execute():
+    data = request.json or {}
+    action = data.get("action", "")
+
+    handlers = {
+        "check_bind":       h_check_bind,
+        "eat_to_token":     h_eat_to_token,
+        "bind_email":       h_bind_email,
+        "unbind_email":     h_unbind_email,
+        "change_bind":      h_change_bind,
+        "cancel_bind":      h_cancel_bind,
+        "revoke_token":     h_revoke_token,
+        "bound_accounts":   h_bound_accounts,
+        "unsubscribe_otp":  h_unsubscribe_otp,
+        "login_history":    h_login_history,
+        "access_to_jwt":    h_access_to_jwt,
+        "ban_account":      h_ban_account,
+        "owner_details":    h_owner_details,
+    }
+
+    if action not in handlers:
+        return jsonify({
+            "success": False,
+            "message": "Unknown action",
+            "result": f"❌ Unknown action: {action}"
+        })
+
+    try:
+        out = handlers[action](data)
+        return jsonify({"success": True, "message": "OK", "result": out})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            "success": False,
+            "message": str(e),
+            "result": f"❌ Server Error:\n{str(e)}"
+        })
+
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+    app.run(host="0.0.0.0",
+            port=int(os.environ.get("PORT", 5000)),
+            debug=False)
