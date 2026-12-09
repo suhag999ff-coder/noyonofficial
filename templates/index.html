@@ -1,742 +1,606 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>JXE BIND TOOL — Web Panel</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ | ᴄʀᴇᴅɪᴛ ʙʏ @scnoyon11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
 <style>
-  :root{
-    --bg:#0a0e1a; --bg2:#141b2d; --card:#1a2238; --border:#2a3550;
-    --txt:#e8ecf4; --txt2:#8892b0;
-    --acc:#00d4ff; --acc2:#7b5cff;
-    --ok:#00c896; --err:#ff4757; --warn:#ffa502;
-    --grad:linear-gradient(135deg,#00d4ff 0%,#7b5cff 100%);
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{
-    font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
-    background:var(--bg); color:var(--txt);
-    min-height:100vh; line-height:1.5;
-  }
-  body::before{
-    content:''; position:fixed; inset:0;
-    background:radial-gradient(1200px 800px at 10% -20%,rgba(0,212,255,.08),transparent 60%),
-               radial-gradient(1000px 700px at 110% 120%,rgba(123,92,255,.08),transparent 60%);
-    pointer-events:none; z-index:-1;
-  }
-  /* Layout */
-  .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
-  @media(max-width:900px){
-    .app{grid-template-columns:1fr}
-    .sidebar{position:static!important;height:auto!important;flex-direction:row!important;
-      overflow-x:auto!important;padding:12px!important;border-right:none!important;
-      border-bottom:1px solid var(--border)}
-    .sidebar .nav-item{white-space:nowrap;flex-shrink:0}
-    .brand small{display:none}
-  }
-  /* Sidebar */
-  .sidebar{
-    background:var(--bg2); border-right:1px solid var(--border);
-    padding:24px 16px; display:flex; flex-direction:column; gap:6px;
-    position:sticky; top:0; height:100vh; overflow-y:auto;
-  }
-  .brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;padding:0 8px}
-  .logo{
-    width:38px;height:38px;border-radius:10px;background:var(--grad);
-    display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;
-    box-shadow:0 0 20px rgba(0,212,255,.35);
-  }
-  .brand h1{font-size:15px;font-weight:700;letter-spacing:.5px}
-  .brand small{color:var(--txt2);font-size:10px;display:block}
-  .nav-item{
-    display:flex;align-items:center;gap:10px;
-    padding:10px 12px; border-radius:8px; cursor:pointer;
-    font-size:13px; color:var(--txt2); transition:.15s;
-    border:1px solid transparent; font-weight:500;
-  }
-  .nav-item:hover{background:rgba(255,255,255,.03);color:var(--txt)}
-  .nav-item.active{
-    background:rgba(0,212,255,.1);color:var(--acc);
-    border-color:rgba(0,212,255,.3);
-  }
-  .nav-item .num{
-    background:rgba(255,255,255,.06);border-radius:4px;
-    padding:2px 6px;font-size:10px;font-weight:700;min-width:22px;text-align:center;
-  }
-  .nav-item.active .num{background:var(--acc);color:#0a0e1a}
-  /* Main */
-  .main{padding:28px;max-width:1000px;margin:0 auto;width:100%}
-  .page-head{margin-bottom:24px}
-  .page-head h2{font-size:22px;font-weight:700;letter-spacing:.3px}
-  .page-head p{color:var(--txt2);font-size:13px;margin-top:4px}
-  /* Card */
-  .card{
-    background:var(--card);border:1px solid var(--border);
-    border-radius:14px;padding:24px;margin-bottom:20px;
-    box-shadow:0 4px 24px rgba(0,0,0,.25);
-  }
-  .card h3{font-size:14px;font-weight:600;margin-bottom:16px;
-    padding-bottom:12px;border-bottom:1px solid var(--border);
-    display:flex;align-items:center;gap:8px}
-  .card h3::before{
-    content:'';width:3px;height:14px;background:var(--grad);
-    border-radius:2px;display:inline-block;
-  }
-  /* Form */
-  .field{margin-bottom:14px}
-  .field label{
-    display:block;font-size:11px;font-weight:600;
-    text-transform:uppercase;letter-spacing:.8px;
-    color:var(--txt2);margin-bottom:6px;
-  }
-  .field input,.field textarea,.field select{
-    width:100%;background:var(--bg);border:1px solid var(--border);
-    border-radius:8px;padding:10px 14px;color:var(--txt);
-    font-size:13px;font-family:inherit;outline:none;transition:.15s;
-  }
-  .field input:focus,.field textarea:focus,.field select:focus{
-    border-color:var(--acc);box-shadow:0 0 0 3px rgba(0,212,255,.12);
-  }
-  .btn{
-    background:var(--grad);color:#fff;border:none;
-    padding:11px 22px;border-radius:8px;font-size:13px;font-weight:600;
-    cursor:pointer;transition:.15s;letter-spacing:.3px;
-    display:inline-flex;align-items:center;gap:8px;
-  }
-  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,212,255,.3)}
-  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--txt)}
-  .btn.ghost:hover{background:rgba(255,255,255,.04);box-shadow:none}
-  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
-  /* Result */
-  .result{margin-top:16px;padding:14px;border-radius:8px;
-    font-size:13px;display:none;animation:fade .25s}
-  .result.show{display:block}
-  .result.ok{background:rgba(0,200,150,.08);border:1px solid rgba(0,200,150,.3);color:#7fffd4}
-  .result.err{background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.3);color:#ff9aa6}
-  .result pre{white-space:pre-wrap;word-break:break-word;
-    font-family:'JetBrains Mono','Courier New',monospace;
-    font-size:12px;line-height:1.6;margin-top:6px;
-    background:rgba(0,0,0,.25);padding:10px;border-radius:6px}
-  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  /* Steps */
-  .step{display:none}
-  .step.active{display:block}
-  .step-indicator{display:flex;gap:8px;margin-bottom:20px}
-  .step-dot{flex:1;height:3px;background:var(--border);border-radius:2px}
-  .step-dot.active{background:var(--grad)}
-  /* Spinner */
-  .spin{display:inline-block;width:14px;height:14px;
-    border:2px solid rgba(255,255,255,.3);border-top-color:#fff;
-    border-radius:50%;animation:spin .8s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  /* KV Display */
-  .kv{display:grid;grid-template-columns:1fr 2fr;gap:8px 16px;font-size:13px}
-  .kv .k{color:var(--txt2);font-weight:500}
-  .kv .v{color:var(--txt);font-family:'JetBrains Mono',monospace;word-break:break-all}
-  .kv .v.green{color:var(--ok)}
-  .kv .v.red{color:var(--err)}
-  /* Tag */
-  .tag{display:inline-block;padding:3px 10px;border-radius:20px;
-    font-size:11px;font-weight:600;background:rgba(0,212,255,.15);color:var(--acc)}
-  .tag.warn{background:rgba(255,165,2,.15);color:var(--warn)}
-  .tag.err{background:rgba(255,71,87,.15);color:var(--err)}
-  /* Toast */
-  .toast-wrap{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
-  .toast{background:var(--card);border:1px solid var(--border);border-radius:8px;
-    padding:12px 18px;font-size:13px;min-width:220px;
-    box-shadow:0 8px 24px rgba(0,0,0,.4);animation:slideIn .25s}
-  .toast.ok{border-left:3px solid var(--ok)}
-  .toast.err{border-left:3px solid var(--err)}
-  @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
-  /* Utility */
-  .hidden{display:none!important}
-  .mt{margin-top:16px}
-  .muted{color:var(--txt2);font-size:12px}
-  code{background:rgba(255,255,255,.06);padding:2px 6px;border-radius:4px;font-size:12px}
+:root{
+  --bg-base:#05070e;
+  --card-bg:rgba(11,16,30,0.82);
+  --card-border:rgba(0,240,255,0.2);
+  --cyan-neon:#00f0ff;
+  --cyan-glow:rgba(0,240,255,0.45);
+  --purple-neon:#bf40ff;
+  --purple-glow:rgba(191,64,255,0.4);
+  --green-status:#00ff88;
+  --red-error:#ff3366;
+  --yellow-warn:#ffbe0b;
+  --text-primary:#ffffff;
+  --text-secondary:#94a3b8;
+  --text-muted:#64748b;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+
+body{
+  background-color:var(--bg-base);
+  background-image:
+    radial-gradient(circle at 15% 15%,rgba(0,240,255,0.09) 0%,transparent 42%),
+    radial-gradient(circle at 85% 85%,rgba(191,64,255,0.1) 0%,transparent 45%),
+    linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,28px 28px,28px 28px;
+  color:var(--text-primary);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:20px 14px 90px;
+  overflow-x:hidden;
+}
+
+.app-container{width:100%;max-width:460px;display:flex;flex-direction:column;position:relative}
+
+@keyframes rgbSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes rgbPulse{
+  0%,100%{box-shadow:0 0 15px rgba(0,240,255,0.5),0 0 25px rgba(255,0,85,0.35)}
+  50%{box-shadow:0 0 25px rgba(0,255,136,0.6),0 0 35px rgba(191,64,255,0.5)}
+}
+
+.rgb-border{position:relative;z-index:1;overflow:hidden}
+.rgb-border::before{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:conic-gradient(#ff0055,#ffbe0b,#00ff66,#00f0ff,#bf40ff,#ff0055);
+  animation:rgbSpin 3.5s linear infinite;z-index:-2;
+}
+.rgb-border::after{
+  content:'';position:absolute;inset:2px;background:#0a0e1c;
+  border-radius:inherit;z-index:-1;
+}
+
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:16px;margin-bottom:16px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+.header-brand{display:flex;align-items:center;gap:12px}
+
+.logo-avatar-wrap{
+  width:52px;height:52px;border-radius:50%;padding:2.5px;
+  animation:rgbPulse 3s infinite ease-in-out;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+
+.header-titles h1{
+  font-family:'Rajdhani',sans-serif;font-size:1.45rem;font-weight:700;
+  letter-spacing:1.2px;color:#fff;line-height:1.1;
+}
+.header-titles span{
+  font-size:0.74rem;color:var(--cyan-neon);font-weight:600;
+  letter-spacing:0.8px;display:flex;align-items:center;gap:5px;margin-top:3px;
+}
+
+.status-badge{
+  display:flex;align-items:center;gap:6px;padding:6px 12px;
+  border-radius:20px;background:rgba(0,255,136,0.08);
+  border:1px solid rgba(0,255,136,0.3);
+  font-size:0.72rem;font-weight:700;color:var(--green-status);
+}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green-status);
+  box-shadow:0 0 8px var(--green-status);animation:blink 1.6s infinite;
+}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.85)}}
+
+.contact-section{margin-bottom:16px}
+.section-label{
+  font-family:'Rajdhani',sans-serif;font-size:0.95rem;font-weight:700;
+  letter-spacing:0.8px;margin-bottom:10px;color:#e2e8f0;
+  display:flex;align-items:center;gap:8px;
+}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.contact-btn{
+  height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  gap:10px;text-decoration:none;color:#ffffff;transition:all 0.25s ease;
+}
+.contact-btn:hover{transform:translateY(-2px);box-shadow:0 0 20px rgba(0,240,255,0.4),0 0 30px rgba(191,64,255,0.3)}
+.contact-btn:active{transform:scale(0.97)}
+.contact-btn i{font-size:1.45rem}
+.contact-btn.tg i{color:#229ed9;text-shadow:0 0 10px rgba(34,158,217,0.6)}
+.contact-btn.wa i{color:#25d366;text-shadow:0 0 10px rgba(37,211,102,0.6)}
+.btn-text-block{display:flex;flex-direction:column;text-align:left}
+.btn-main-title{font-family:'Rajdhani',sans-serif;font-size:0.88rem;font-weight:700;line-height:1}
+.btn-sub-value{font-size:0.72rem;color:var(--text-secondary)}
+
+.glass-card{
+  background:var(--card-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--card-border);border-radius:20px;padding:20px;
+  margin-bottom:16px;box-shadow:0 10px 35px rgba(0,0,0,0.45);
+}
+
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.head-icon{
+  width:40px;height:40px;border-radius:10px;background:rgba(0,240,255,0.1);
+  color:var(--cyan-neon);display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;border:1px solid rgba(0,240,255,0.25);
+}
+.head-text h2{font-family:'Rajdhani',sans-serif;font-size:1.18rem;font-weight:700;letter-spacing:0.8px}
+.head-text p{font-size:0.75rem;color:var(--text-secondary)}
+
+.tools-nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tool-chip{
+  background:rgba(10,14,26,0.85);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;
+  cursor:pointer;font-size:0.78rem;font-weight:600;color:var(--text-secondary);
+  transition:all 0.2s ease;
+}
+.tool-chip i{font-size:0.95rem;color:var(--cyan-neon)}
+.tool-chip:hover,.tool-chip.active{
+  border-color:var(--cyan-neon);color:#fff;background:rgba(0,240,255,0.08);
+  box-shadow:0 0 12px var(--cyan-glow);
+}
+
+.form-group{margin-bottom:14px}
+.form-label{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:0.72rem;font-weight:600;color:var(--text-secondary);
+  letter-spacing:0.8px;margin-bottom:6px;
+}
+.cyber-input{
+  width:100%;height:48px;background:rgba(8,12,22,0.95);
+  border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:0 14px;
+  color:#fff;font-size:0.88rem;outline:none;transition:all 0.25s ease;
+}
+.cyber-input:focus{border-color:var(--cyan-neon);box-shadow:0 0 14px var(--cyan-glow)}
+
+.exec-btn{
+  width:100%;height:52px;border-radius:14px;color:#ffffff;
+  font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;
+  letter-spacing:1.2px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:10px;border:none;transition:all 0.25s ease;margin-top:8px;
+}
+.exec-btn:hover:not(:disabled){
+  transform:translateY(-2px);box-shadow:0 0 30px var(--cyan-glow),0 0 45px var(--purple-glow);
+}
+.exec-btn:disabled{opacity:0.65;cursor:not-allowed}
+
+.spinner{
+  display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,0.3);
+  border-radius:50%;border-top-color:#fff;animation:spin 0.7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tree-box{
+  background:#04070d;border:1px solid rgba(0,240,255,0.25);
+  border-radius:14px;padding:14px 16px;font-family:'Fira Code',monospace;
+  font-size:0.82rem;line-height:1.45;color:#38bdf8;white-space:pre-wrap;
+  word-break:break-word;margin-top:14px;position:relative;
+  box-shadow:0 0 20px rgba(0,240,255,0.1);
+}
+.copy-box-btn{
+  position:absolute;top:10px;right:12px;background:rgba(0,240,255,0.15);
+  border:1px solid var(--cyan-neon);color:var(--cyan-neon);border-radius:8px;
+  padding:4px 10px;font-size:0.7rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;gap:4px;transition:all 0.2s;
+}
+.copy-box-btn:hover{background:var(--cyan-neon);color:#000}
+
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:460px;height:64px;
+  background:rgba(10,14,24,0.94);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid rgba(255,255,255,0.08);
+  display:grid;grid-template-columns:repeat(3,1fr);z-index:100;
+}
+.nav-btn{
+  background:transparent;border:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;color:var(--text-muted);
+  cursor:pointer;font-size:0.72rem;font-weight:600;transition:all 0.2s;
+}
+.nav-btn i{font-size:1.15rem}
+.nav-btn.active{color:var(--cyan-neon)}
+
+.toast-box{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:1000;
+  display:flex;flex-direction:column;gap:8px;width:90%;max-width:420px;
+  pointer-events:none;
+}
+.toast-item{
+  background:rgba(13,19,33,0.96);border:1px solid rgba(255,255,255,0.12);
+  color:#fff;padding:12px 16px;border-radius:10px;font-size:0.82rem;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.6);
+  animation:slideDown 0.3s ease;
+}
+.toast-item.succ{border-color:var(--green-status)}
+.toast-item.err{border-color:var(--red-error)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="logo">JXE</div>
-      <div>
-        <h1>BIND TOOL</h1>
-        <small>Web Panel v2.0</small>
+
+<div class="app-container">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="logo-avatar-wrap rgb-border">
+        <img src="https://i.ibb.co/bgF7Hr4d/188def88e834.png" alt="NOYON" class="logo-avatar-img">
+      </div>
+      <div class="header-titles">
+        <h1>ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ</h1>
+        <span><i class="fa-solid fa-shield-halved"></i> ᴄʀᴇᴅɪᴛ ʙʏ @scnoyon11</span>
       </div>
     </div>
-    <div class="nav-item active" data-tab="info"><span class="num">01</span>Check Bind Info</div>
-    <div class="nav-item" data-tab="bind"><span class="num">02</span>Bind Email</div>
-    <div class="nav-item" data-tab="unbind"><span class="num">03</span>Unbind Email</div>
-    <div class="nav-item" data-tab="change"><span class="num">04</span>Change Bind</div>
-    <div class="nav-item" data-tab="cancel"><span class="num">05</span>Cancel Bind</div>
-    <div class="nav-item" data-tab="eat"><span class="num">06</span>EAT → Token</div>
-    <div class="nav-item" data-tab="revoke"><span class="num">07</span>Revoke Token</div>
-    <div class="nav-item" data-tab="history"><span class="num">08</span>Login History</div>
-    <div class="nav-item" data-tab="platforms"><span class="num">09</span>Bound Accounts</div>
-    <div class="nav-item" data-tab="jwt"><span class="num">10</span>Access → JWT</div>
-    <div class="nav-item" data-tab="about"><span class="num">11</span>About</div>
-  </aside>
-
-  <!-- MAIN -->
-  <main class="main">
-    <div class="page-head">
-      <h2 id="pageTitle">Check Bind Info</h2>
-      <p id="pageDesc">View email bind status of a Garena account</p>
+    <div class="status-badge">
+      <div class="pulse-dot"></div>
+      <span>ᴏɴʟɪɴᴇ</span>
     </div>
+  </header>
 
-    <!-- 1. Check Info -->
-    <section class="tab-panel" id="tab-info">
-      <div class="card">
-        <h3>Fetch Bind Information</h3>
-        <div class="field"><label>Access Token</label>
-          <input id="info-tok" placeholder="Paste access token here..."/>
+  <!-- CONTACT -->
+  <div class="contact-section">
+    <div class="section-label">
+      <i class="fa-solid fa-headset" style="color:var(--cyan-neon)"></i>
+      <span>ᴅᴇᴠᴇʟᴏᴘᴇʀ sᴜᴘᴘᴏʀᴛ</span>
+    </div>
+    <div class="contact-grid">
+      <a href="https://t.me/scnoyon11" target="_blank" rel="noopener" class="contact-btn rgb-border tg">
+        <i class="fa-brands fa-telegram"></i>
+        <div class="btn-text-block">
+          <span class="btn-main-title">ᴛᴇʟᴇɢʀᴀᴍ</span>
+          <span class="btn-sub-value">@scnoyon11</span>
         </div>
-        <button class="btn" onclick="runBindInfo()">Fetch Info</button>
-        <div class="result" id="info-res"></div>
+      </a>
+      <a href="https://wa.me/8801717897877" target="_blank" rel="noopener" class="contact-btn rgb-border wa">
+        <i class="fa-brands fa-whatsapp"></i>
+        <div class="btn-text-block">
+          <span class="btn-main-title">ᴡʜᴀᴛsᴀᴘᴘ</span>
+          <span class="btn-sub-value">01717897877</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- TAB 1: TOOLS -->
+    <section class="tab-content active" id="tabTools">
+      <div class="tools-nav-grid">
+        <div class="tool-chip active" data-action="check_bind"><i class="fa-solid fa-magnifying-glass"></i> ᴄʜᴇᴄᴋ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="eat_to_token"><i class="fa-solid fa-bolt"></i> ᴇᴀᴛ → ᴛᴏᴋᴇɴ</div>
+        <div class="tool-chip" data-action="bind_email"><i class="fa-solid fa-envelope-circle-check"></i> ʙɪɴᴅ ᴇᴍᴀɪʟ</div>
+        <div class="tool-chip" data-action="unbind_email"><i class="fa-solid fa-link-slash"></i> ᴜɴʙɪɴᴅ ᴇᴍᴀɪʟ</div>
+        <div class="tool-chip" data-action="change_bind"><i class="fa-solid fa-arrows-rotate"></i> ᴄʜᴀɴɢᴇ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="cancel_bind"><i class="fa-solid fa-ban"></i> ᴄᴀɴᴄᴇʟ ʙɪɴᴅ</div>
+        <div class="tool-chip" data-action="revoke_token"><i class="fa-solid fa-power-off"></i> ʀᴇᴠᴏᴋᴇ ᴛᴏᴋᴇɴ</div>
+        <div class="tool-chip" data-action="bound_accounts"><i class="fa-solid fa-users-viewfinder"></i> ʙᴏᴜɴᴅ ᴀᴄᴄᴛs</div>
+        <div class="tool-chip" data-action="unsubscribe_otp"><i class="fa-solid fa-paper-plane"></i> sᴇᴄᴜʀɪᴛʏ ᴏᴛᴘ</div>
+        <div class="tool-chip" data-action="login_history"><i class="fa-solid fa-clock-rotate-left"></i> ʟᴏɢɪɴ ʜɪsᴛᴏʀʏ</div>
+        <div class="tool-chip" data-action="access_to_jwt"><i class="fa-solid fa-key"></i> ᴛᴏᴋᴇɴ → ᴊᴡᴛ</div>
+        <div class="tool-chip" data-action="ban_account"><i class="fa-solid fa-user-slash"></i> ʙᴀɴ ᴀᴄᴄᴛ</div>
       </div>
-    </section>
 
-    <!-- 2. Bind Email -->
-    <section class="tab-panel hidden" id="tab-bind">
-      <div class="card">
-        <h3>Bind New Email</h3>
-        <div class="step-indicator">
-          <div class="step-dot active" data-bind="1"></div>
-          <div class="step-dot" data-bind="2"></div>
-          <div class="step-dot" data-bind="3"></div>
-        </div>
-        <div class="step active" data-bind-step="1">
-          <div class="field"><label>Access Token</label><input id="bind-tok"/></div>
-          <div class="field"><label>Email Address</label><input id="bind-email" type="email"/></div>
-          <button class="btn" onclick="bindStep1()">Send OTP →</button>
-        </div>
-        <div class="step" data-bind-step="2">
-          <div class="field"><label>OTP Code</label><input id="bind-otp"/></div>
-          <button class="btn" onclick="bindStep2()">Verify OTP →</button>
-        </div>
-        <div class="step" data-bind-step="3">
-          <div class="field"><label>6-digit Security Code</label><input id="bind-sec"/></div>
-          <button class="btn" onclick="bindStep3()">Create Bind</button>
-        </div>
-        <div class="result" id="bind-res"></div>
-      </div>
-    </section>
-
-    <!-- 3. Unbind -->
-    <section class="tab-panel hidden" id="tab-unbind">
-      <div class="card">
-        <h3>Unbind Email</h3>
-        <div class="field"><label>Verification Method</label>
-          <select id="unbind-method" onchange="unbindMethodChange()">
-            <option value="otp">OTP to current email</option>
-            <option value="code">6-digit Security Code</option>
-          </select>
-        </div>
-        <div class="field"><label>Access Token</label><input id="unbind-tok"/></div>
-        <div class="step-indicator">
-          <div class="step-dot active" data-unbind="1"></div>
-          <div class="step-dot" data-unbind="2"></div>
-        </div>
-        <div class="step active" data-unbind-step="1">
-          <button class="btn" onclick="unbindStart()">Start Verification</button>
-          <div id="unbind-otpbox" class="hidden mt">
-            <div class="field"><label>OTP Code</label><input id="unbind-otp"/></div>
-            <button class="btn" onclick="unbindVerify()">Verify →</button>
-          </div>
-          <div id="unbind-codebox" class="hidden mt">
-            <div class="field"><label>6-digit Security Code</label><input id="unbind-code"/></div>
-            <button class="btn" onclick="unbindVerify()">Verify →</button>
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon" id="toolIcon"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <div class="head-text">
+            <h2 id="toolTitle">ᴀᴄᴄᴏᴜɴᴛ ʙɪɴᴅ ɪɴsᴘᴇᴄᴛᴏʀ</h2>
+            <p id="toolDesc">Query account bind status and email details.</p>
           </div>
         </div>
-        <div class="step" data-unbind-step="2">
-          <button class="btn" onclick="unbindCreate()">Confirm Unbind</button>
-        </div>
-        <div class="result" id="unbind-res"></div>
+
+        <form id="toolForm" onsubmit="return false;">
+          <div id="dynamicInputs"></div>
+          <button type="button" class="exec-btn rgb-border" id="execBtn">
+            <div class="spinner" id="btnSpinner"></div>
+            <span id="btnText"><i class="fa-solid fa-bolt"></i> ᴇxᴇᴄᴜᴛᴇ ᴏᴘᴇʀᴀᴛɪᴏɴ</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="tree-box" id="resultBox" style="display:none">
+        <button type="button" class="copy-box-btn" id="copyResultBtn">
+          <i class="fa-regular fa-copy"></i> ᴄᴏᴘʏ
+        </button>
+        <div id="resultContent"></div>
       </div>
     </section>
 
-    <!-- 4. Change Bind -->
-    <section class="tab-panel hidden" id="tab-change">
-      <div class="card">
-        <h3>Change Bind Email</h3>
-        <div class="field"><label>Verification Method</label>
-          <select id="change-method">
-            <option value="otp">OTP to current email</option>
-            <option value="code">6-digit Security Code</option>
-          </select>
-        </div>
-        <div class="step-indicator">
-          <div class="step-dot active" data-change="1"></div>
-          <div class="step-dot" data-change="2"></div>
-          <div class="step-dot" data-change="3"></div>
-          <div class="step-dot" data-change="4"></div>
-        </div>
-        <div class="step active" data-change-step="1">
-          <div class="field"><label>Access Token</label><input id="change-tok"/></div>
-          <div class="field"><label>Current Email</label><input id="change-oldemail" type="email"/></div>
-          <button class="btn" onclick="changeStep1()">Start →</button>
-          <div id="change-otpbox" class="hidden mt">
-            <div class="field"><label>OTP from current email</label><input id="change-otp"/></div>
-            <button class="btn" onclick="changeStep2()">Verify Old →</button>
-          </div>
-          <div id="change-codebox" class="hidden mt">
-            <div class="field"><label>6-digit Security Code</label><input id="change-code"/></div>
-            <button class="btn" onclick="changeStep2()">Verify Old →</button>
+    <!-- TAB 2: HISTORY -->
+    <section class="tab-content" id="tabLogs">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon"><i class="fa-solid fa-list-check"></i></div>
+          <div class="head-text">
+            <h2>ᴀᴄᴛɪᴠɪᴛʏ ᴍᴏɴɪᴛᴏʀ</h2>
+            <p>Real-time session records of your executions</p>
           </div>
         </div>
-        <div class="step" data-change-step="2">
-          <div class="field"><label>New Email Address</label><input id="change-newemail" type="email"/></div>
-          <button class="btn" onclick="changeStep3()">Send OTP to New →</button>
+        <div id="logsList" style="display:flex;flex-direction:column;gap:8px">
+          <div id="emptyLogs" style="text-align:center;color:var(--text-muted);padding:30px;font-size:0.85rem">
+            <i class="fa-regular fa-folder-open" style="font-size:1.8rem;margin-bottom:8px;display:block"></i>
+            No operations logged yet.
+          </div>
         </div>
-        <div class="step" data-change-step="3">
-          <div class="field"><label>OTP from new email</label><input id="change-newotp"/></div>
-          <button class="btn" onclick="changeStep4()">Verify New →</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section class="tab-content" id="tabSettings">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="head-icon"><i class="fa-solid fa-sliders"></i></div>
+          <div class="head-text">
+            <h2>sʏsᴛᴇᴍ sᴘᴇᴄɪғɪᴄᴀᴛɪᴏɴs</h2>
+            <p>Active nodes, API gateways and developer info</p>
+          </div>
         </div>
-        <div class="step" data-change-step="4">
-          <button class="btn" onclick="changeFinal()">Create Rebind Request</button>
+        <div style="font-size:0.85rem;line-height:1.9">
+          <p><b>ᴀᴘᴘ:</b> ɴᴏʏᴏɴ ᴏғғɪᴄɪᴀʟ (v2.0 RGB Edition)</p>
+          <p><b>ᴅᴇᴠ:</b> @scnoyon11</p>
+          <p><b>ᴄʜᴀɴɴᴇʟ:</b> @noyon_official_info</p>
+          <p><b>ᴛɢ sᴜᴘᴘᴏʀᴛ:</b> @scnoyon11</p>
+          <p><b>ᴡᴀ ʜᴏᴛʟɪɴᴇ:</b> 01717897877</p>
+          <p><b>ᴀʀᴄʜ:</b> Flask Python + Garena SSO Engine</p>
         </div>
-        <div class="result" id="change-res"></div>
       </div>
     </section>
-
-    <!-- 5. Cancel -->
-    <section class="tab-panel hidden" id="tab-cancel">
-      <div class="card">
-        <h3>Cancel Pending Bind</h3>
-        <div class="field"><label>Access Token</label><input id="cancel-tok"/></div>
-        <button class="btn" onclick="runCancel()">Cancel Pending Bind</button>
-        <div class="result" id="cancel-res"></div>
-      </div>
-    </section>
-
-    <!-- 6. EAT -->
-    <section class="tab-panel hidden" id="tab-eat">
-      <div class="card">
-        <h3>EAT → Access Token</h3>
-        <div class="field"><label>EAT Token or Full EAT URL</label>
-          <textarea id="eat-input" rows="3"></textarea>
-        </div>
-        <button class="btn" onclick="runEat()">Generate Token</button>
-        <div class="result" id="eat-res"></div>
-      </div>
-    </section>
-
-    <!-- 7. Revoke -->
-    <section class="tab-panel hidden" id="tab-revoke">
-      <div class="card">
-        <h3>Revoke Access Token</h3>
-        <div class="field"><label>Access Token</label><input id="revoke-tok"/></div>
-        <button class="btn" onclick="runRevoke()">Revoke Token</button>
-        <div class="result" id="revoke-res"></div>
-      </div>
-    </section>
-
-    <!-- 8. History -->
-    <section class="tab-panel hidden" id="tab-history">
-      <div class="card">
-        <h3>Login History</h3>
-        <div class="field"><label>Access Token or Game JWT</label><input id="hist-tok"/></div>
-        <button class="btn" onclick="runHistory()">Fetch History</button>
-        <div class="result" id="hist-res"></div>
-      </div>
-    </section>
-
-    <!-- 9. Platforms -->
-    <section class="tab-panel hidden" id="tab-platforms">
-      <div class="card">
-        <h3>Bound Platforms</h3>
-        <div class="field"><label>Access Token</label><input id="plat-tok"/></div>
-        <button class="btn" onclick="runPlatforms()">Fetch Platforms</button>
-        <div class="result" id="plat-res"></div>
-      </div>
-    </section>
-
-    <!-- 10. JWT -->
-    <section class="tab-panel hidden" id="tab-jwt">
-      <div class="card">
-        <h3>Access Token → Game JWT</h3>
-        <div class="field"><label>Access Token</label><input id="jwt-tok"/></div>
-        <button class="btn" onclick="runJwt()">Generate JWT</button>
-        <div class="result" id="jwt-res"></div>
-      </div>
-    </section>
-
-    <!-- 11. About -->
-    <section class="tab-panel hidden" id="tab-about">
-      <div class="card">
-        <h3>About</h3>
-        <div class="kv" style="margin-bottom:16px">
-          <div class="k">Developer</div><div class="v">@Itz_Jahid_X</div>
-          <div class="k">Telegram</div><div class="v">t.me/Itz_Jahid_X</div>
-          <div class="k">Channel</div><div class="v">t.me/Jahid_x_Empire</div>
-          <div class="k">Version</div><div class="v green">v2.0 Premium</div>
-          <div class="k">Status</div><div class="v"><span class="tag">SAFE &amp; SECURE</span></div>
-        </div>
-        <p class="muted">A professional web-based bind manager for Garena Free Fire.
-        All requests are processed server-side. No tokens or credentials are stored.</p>
-      </div>
-    </section>
-
   </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-target="tabTools">
+      <i class="fa-solid fa-wrench"></i>
+      <span>ᴛᴏᴏʟs</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabLogs">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>ʜɪsᴛᴏʀʏ</span>
+    </button>
+    <button type="button" class="nav-btn" data-target="tabSettings">
+      <i class="fa-solid fa-gear"></i>
+      <span>sᴇᴛᴛɪɴɢs</span>
+    </button>
+  </nav>
 </div>
 
-<div class="toast-wrap" id="toastWrap"></div>
+<div class="toast-box" id="toastBox"></div>
 
 <script>
-/* ═══════════ NAVIGATION ═══════════ */
-const titles = {
-  info:["Check Bind Info","View email bind status of a Garena account"],
-  bind:["Bind Email","Attach a new recovery email to your account"],
-  unbind:["Unbind Email","Detach the current recovery email"],
-  change:["Change Bind","Replace existing recovery email with a new one"],
-  cancel:["Cancel Bind","Cancel any pending bind request"],
-  eat:["EAT → Token","Convert EAT token/URL to access token"],
-  revoke:["Revoke Token","Log out & invalidate an access token"],
-  history:["Login History","View recent login activity records"],
-  platforms:["Bound Accounts","List 3rd-party platform bindings"],
-  jwt:["Access → JWT","Convert access token to game JWT"],
-  about:["About","Information about this tool"],
-};
+document.addEventListener('DOMContentLoaded',()=>{
+  let currentAction = 'check_bind';
 
-document.querySelectorAll('.nav-item').forEach(el=>{
-  el.addEventListener('click',()=>{
-    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-    el.classList.add('active');
-    const tab = el.dataset.tab;
-    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
-    document.getElementById('tab-'+tab).classList.remove('hidden');
-    const [t,d] = titles[tab];
-    document.getElementById('pageTitle').textContent = t;
-    document.getElementById('pageDesc').textContent = d;
+  const TOOL_CONFIG = {
+    'check_bind':{
+      title:'ᴀᴄᴄᴏᴜɴᴛ ʙɪɴᴅ ɪɴsᴘᴇᴄᴛᴏʀ',
+      desc:'Inspect account bind details and countdown status.',
+      icon:'fa-solid fa-magnifying-glass',
+      fields:[{id:'token',label:'ɢᴀʀᴇɴᴀ ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Paste your Access Token',type:'text'}]
+    },
+    'eat_to_token':{
+      title:'ᴇᴀᴛ sᴇssɪᴏɴ ᴄᴏɴᴠᴇʀᴛᴇʀ',
+      desc:'Convert EAT Token or URL into a valid Access Token.',
+      icon:'fa-solid fa-bolt',
+      fields:[{id:'eat',label:'ᴇᴀᴛ ᴛᴏᴋᴇɴ ᴏʀ ᴜʀʟ',placeholder:'Paste EAT Token or full URL',type:'text'}]
+    },
+    'bind_email':{
+      title:'sᴇᴄᴜʀᴇ ᴇᴍᴀɪʟ ʟɪɴᴋᴇʀ',
+      desc:'Bind a recovery email. Fill token+email first to send OTP, then fill OTP+security code.',
+      icon:'fa-solid fa-envelope-circle-check',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'email',label:'ᴛᴀʀɢᴇᴛ ᴇᴍᴀɪʟ',placeholder:'name@example.com',type:'email'},
+        {id:'otp',label:'ᴏᴛᴘ ᴄᴏᴅᴇ (leave blank to send)',placeholder:'Verification OTP',type:'text',optional:true},
+        {id:'sec',label:'6-ᴅɪɢɪᴛ sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ',placeholder:'Set 6-digit code',type:'password',optional:true}
+      ]
+    },
+    'unbind_email':{
+      title:'ᴅɪʀᴇᴄᴛ ᴇᴍᴀɪʟ ᴅᴇʟɪɴᴋᴇʀ',
+      desc:'Delink bound email. Leave CODE blank to send OTP first.',
+      icon:'fa-solid fa-link-slash',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'method',label:'ᴍᴇᴛʜᴏᴅ (1=ᴏᴛᴘ, 2=sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ)',placeholder:'1 or 2',type:'text'},
+        {id:'code',label:'ᴏᴛᴘ ᴏʀ sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ (leave blank to send)',placeholder:'Enter code',type:'text',optional:true}
+      ]
+    },
+    'change_bind':{
+      title:'ʀᴇᴄᴏᴠᴇʀʏ ᴇᴍᴀɪʟ ᴍɪɢʀᴀᴛᴏʀ',
+      desc:'Migrate old email to new. Leave NEW OTP blank to send OTP first.',
+      icon:'fa-solid fa-arrows-rotate',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'method',label:'ᴏʟᴅ ᴍᴇᴛʜᴏᴅ (1=ᴏᴛᴘ, 2=ᴄᴏᴅᴇ)',placeholder:'1 or 2',type:'text'},
+        {id:'old_code',label:'ᴏʟᴅ ᴇᴍᴀɪʟ ᴏᴛᴘ/sᴇᴄᴜʀɪᴛʏ ᴄᴏᴅᴇ',placeholder:'Enter old code',type:'text'},
+        {id:'new_email',label:'ɴᴇᴡ ʀᴇᴄᴏᴠᴇʀʏ ᴇᴍᴀɪʟ',placeholder:'new@example.com',type:'email'},
+        {id:'new_otp',label:'ɴᴇᴡ ᴇᴍᴀɪʟ ᴏᴛᴘ (leave blank to send)',placeholder:'OTP from new email',type:'text',optional:true}
+      ]
+    },
+    'cancel_bind':{
+      title:'ᴄᴀɴᴄᴇʟ ʙɪɴᴅ ᴏᴘᴇʀᴀᴛɪᴏɴ',
+      desc:'Cancel pending recovery email bind request.',
+      icon:'fa-solid fa-ban',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'revoke_token':{
+      title:'ɪɴsᴛᴀɴᴛ sᴇssɪᴏɴ ʀᴇᴠᴏᴋᴇʀ',
+      desc:'Logout active sessions and permanently revoke token.',
+      icon:'fa-solid fa-power-off',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ ᴛᴏ ʀᴇᴠᴏᴋᴇ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'bound_accounts':{
+      title:'ᴛʜɪʀᴅ-ᴘᴀʀᴛʏ ʙɪɴᴅ sᴄᴀɴɴᴇʀ',
+      desc:'Check connected social platforms (Google, FB, VK, etc).',
+      icon:'fa-solid fa-users-viewfinder',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'unsubscribe_otp':{
+      title:'sᴇᴄᴜʀɪᴛʏ ᴏᴛᴘ ᴅɪsᴘᴀᴛᴄʜᴇʀ',
+      desc:'Send official Garena security verification code to any email.',
+      icon:'fa-solid fa-paper-plane',
+      fields:[
+        {id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'},
+        {id:'email',label:'ᴛᴀʀɢᴇᴛ ᴇᴍᴀɪʟ',placeholder:'user@example.com',type:'email'}
+      ]
+    },
+    'login_history':{
+      title:'ᴀᴜᴅɪᴛ ʟᴏɢɪɴ ʜɪsᴛᴏʀʏ',
+      desc:'Inspect recent login devices, architecture and RAM records.',
+      icon:'fa-solid fa-clock-rotate-left',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ / ɢᴀᴍᴇ ᴊᴡᴛ',placeholder:'Enter Access Token or JWT',type:'text'}]
+    },
+    'access_to_jwt':{
+      title:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ ᴛᴏ ᴊᴡᴛ',
+      desc:'Convert Garena access token into a valid game JWT.',
+      icon:'fa-solid fa-key',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    },
+    'ban_account':{
+      title:'ᴀᴄᴄᴏᴜɴᴛ ʙᴀɴ ᴅɪsᴘᴀᴛᴄʜᴇʀ',
+      desc:'Dispatch ban request to account (irreversible).',
+      icon:'fa-solid fa-user-slash',
+      fields:[{id:'token',label:'ᴀᴄᴄᴇss ᴛᴏᴋᴇɴ',placeholder:'Enter Access Token',type:'text'}]
+    }
+  };
+
+  const dynamicInputs = document.getElementById('dynamicInputs');
+  const toolTitle = document.getElementById('toolTitle');
+  const toolDesc = document.getElementById('toolDesc');
+  const toolIcon = document.getElementById('toolIcon');
+  const execBtn = document.getElementById('execBtn');
+  const btnSpinner = document.getElementById('btnSpinner');
+  const btnText = document.getElementById('btnText');
+  const resultBox = document.getElementById('resultBox');
+  const resultContent = document.getElementById('resultContent');
+  const copyResultBtn = document.getElementById('copyResultBtn');
+
+  function renderTool(action){
+    currentAction = action;
+    const cfg = TOOL_CONFIG[action];
+    toolTitle.textContent = cfg.title;
+    toolDesc.textContent = cfg.desc;
+    toolIcon.innerHTML = `<i class="${cfg.icon}"></i>`;
+
+    let html = '';
+    cfg.fields.forEach(f=>{
+      const opt = f.optional ? ' <span style="color:var(--text-muted);font-weight:400;font-size:0.65rem">(optional)</span>' : '';
+      html += `
+        <div class="form-group">
+          <label class="form-label">${f.label}${opt}</label>
+          <input type="${f.type}" id="field_${f.id}" class="cyber-input" placeholder="${f.placeholder}">
+        </div>`;
+    });
+    dynamicInputs.innerHTML = html;
+  }
+
+  renderTool('check_bind');
+
+  document.querySelectorAll('.tool-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      document.querySelectorAll('.tool-chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      renderTool(chip.dataset.action);
+      resultBox.style.display='none';
+    });
   });
+
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  function showToast(msg,type='succ'){
+    const toastBox = document.getElementById('toastBox');
+    const div = document.createElement('div');
+    div.className = `toast-item ${type}`;
+    div.innerHTML = `<i class="fa-solid fa-${type==='succ'?'circle-check':'triangle-exclamation'}"></i><span>${msg}</span>`;
+    toastBox.appendChild(div);
+    setTimeout(()=>{div.style.opacity='0';setTimeout(()=>div.remove(),300)},3000);
+  }
+
+  execBtn.addEventListener('click',async()=>{
+    const cfg = TOOL_CONFIG[currentAction];
+    const payload = {action:currentAction};
+
+    for(let f of cfg.fields){
+      const el = document.getElementById(`field_${f.id}`);
+      const val = el ? el.value.trim() : '';
+      if(!val && !f.optional){
+        showToast(`Please fill in ${f.label}!`,'err');
+        el.focus();
+        return;
+      }
+      if(val) payload[f.id] = val;
+    }
+
+    execBtn.disabled = true;
+    btnSpinner.style.display = 'block';
+    btnText.innerHTML = 'ᴘʀᴏᴄᴇssɪɴɢ...';
+    resultBox.style.display = 'none';
+
+    try{
+      const res = await fetch('/api/execute',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if(res.ok && data.success){
+        resultContent.textContent = data.result;
+        resultBox.style.display = 'block';
+        showToast('Operation executed successfully!','succ');
+        logHistory(cfg.title,'SUCCESS');
+      }else{
+        resultContent.textContent = data.result || data.message || 'Operation failed.';
+        resultBox.style.display = 'block';
+        showToast(data.message || 'Operation encountered an issue.','err');
+        logHistory(cfg.title,'FAILED');
+      }
+    }catch(err){
+      showToast(`Network Error: ${err.message}`,'err');
+    }finally{
+      execBtn.disabled = false;
+      btnSpinner.style.display = 'none';
+      btnText.innerHTML = '<i class="fa-solid fa-bolt"></i> ᴇxᴇᴄᴜᴛᴇ ᴏᴘᴇʀᴀᴛɪᴏɴ';
+    }
+  });
+
+  copyResultBtn.addEventListener('click',()=>{
+    const txt = resultContent.textContent;
+    if(!txt) return;
+    navigator.clipboard.writeText(txt).then(()=>showToast('Result copied!','succ'));
+  });
+
+  function logHistory(name,status){
+    const emptyLogs = document.getElementById('emptyLogs');
+    if(emptyLogs) emptyLogs.style.display = 'none';
+    const logsList = document.getElementById('logsList');
+    const now = new Date().toTimeString().split(' ')[0];
+    const div = document.createElement('div');
+    div.style.cssText = 'padding:10px 14px;background:rgba(8,12,22,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:10px;display:flex;justify-content:space-between;align-items:center';
+    div.innerHTML = `
+      <div>
+        <span style="font-size:0.85rem;font-weight:600;color:#fff">${name}</span><br>
+        <small style="font-size:0.7rem;color:var(--text-muted)">${now}</small>
+      </div>
+      <span style="font-size:0.72rem;font-weight:700;color:var(--${status==='SUCCESS'?'green-status':'red-error'})">${status}</span>`;
+    logsList.prepend(div);
+  }
 });
-
-/* ═══════════ UTILITIES ═══════════ */
-function toast(msg, type='ok'){
-  const w = document.getElementById('toastWrap');
-  const el = document.createElement('div');
-  el.className = 'toast ' + type;
-  el.textContent = msg;
-  w.appendChild(el);
-  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(100%)';},2500);
-  setTimeout(()=>el.remove(),2900);
-}
-
-async function api(endpoint, body){
-  try{
-    const r = await fetch(endpoint,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(body)
-    });
-    return await r.json();
-  }catch(e){
-    return {success:false, message:'Network error: '+e.message};
-  }
-}
-
-function showResult(id, success, msg, extra=''){
-  const el = document.getElementById(id);
-  el.className = 'result show ' + (success?'ok':'err');
-  el.innerHTML = `<b>${success?'✓':'✕'} ${msg}</b>${extra?`<pre>${extra}</pre>`:''}`;
-}
-
-function setLoading(btn, on, txt='Processing...'){
-  if(on){ btn.dataset.old = btn.innerHTML; btn.disabled = true;
-    btn.innerHTML = `<span class="spin"></span> ${txt}`; }
-  else{ btn.disabled = false; btn.innerHTML = btn.dataset.old; }
-}
-
-/* ═══════════ 1. BIND INFO ═══════════ */
-async function runBindInfo(){
-  const tok = document.getElementById('info-tok').value.trim();
-  if(!tok) return toast('Enter access token','err');
-  const r = await api('/api/bind-info',{access_token:tok});
-  if(!r.success) return showResult('info-res', false, r.message);
-  const d = r.data;
-  const html = `
-    <div class="kv">
-      <div class="k">Nickname</div><div class="v">${d.player.nickname}</div>
-      <div class="k">UID</div><div class="v">${d.player.uid}</div>
-      <div class="k">Region</div><div class="v">${d.player.region}</div>
-      <div class="k">Email</div><div class="v ${d.email?'green':''}">${d.email || '<i>Not set</i>'}</div>
-      ${d.pending_email?`<div class="k">Pending Email</div><div class="v">${d.pending_email}</div>
-        <div class="k">Countdown</div><div class="v">${d.countdown}</div>`:''}
-    </div>`;
-  showResult('info-res', true, 'Account Info Loaded', '');
-  document.getElementById('info-res').innerHTML += html;
-}
-
-/* ═══════════ 2. BIND EMAIL ═══════════ */
-const bindState = {tok:'', email:'', verifier:''};
-function bindGoStep(n){
-  document.querySelectorAll('[data-bind-step]').forEach(s=>s.classList.remove('active'));
-  document.querySelector(`[data-bind-step="${n}"]`).classList.add('active');
-  document.querySelectorAll('.step-dot[data-bind]').forEach(d=>{
-    d.classList.toggle('active', +d.dataset.bind <= n);
-  });
-}
-async function bindStep1(){
-  const tok = document.getElementById('bind-tok').value.trim();
-  const email = document.getElementById('bind-email').value.trim();
-  if(!tok||!email) return toast('Fill all fields','err');
-  const btn = event.target; setLoading(btn,true,'Sending OTP...');
-  const r = await api('/api/bind/send-otp',{access_token:tok,email});
-  setLoading(btn,false);
-  if(!r.success) return showResult('bind-res',false,r.message);
-  bindState.tok=tok; bindState.email=email;
-  showResult('bind-res',true,'OTP sent to '+email);
-  bindGoStep(2);
-}
-async function bindStep2(){
-  const otp = document.getElementById('bind-otp').value.trim();
-  if(!otp) return toast('Enter OTP','err');
-  const btn = event.target; setLoading(btn,true,'Verifying...');
-  const r = await api('/api/bind/verify-otp',{access_token:bindState.tok,email:bindState.email,otp});
-  setLoading(btn,false);
-  if(!r.success) return showResult('bind-res',false,r.message);
-  bindState.verifier = r.data.verifier_token;
-  showResult('bind-res',true,'OTP Verified! Set security code.');
-  bindGoStep(3);
-}
-async function bindStep3(){
-  const sc = document.getElementById('bind-sec').value.trim();
-  if(!sc) return toast('Enter security code','err');
-  const btn = event.target; setLoading(btn,true,'Creating bind...');
-  const r = await api('/api/bind/create',{access_token:bindState.tok,email:bindState.email,verifier_token:bindState.verifier,security_code:sc});
-  setLoading(btn,false);
-  if(!r.success) return showResult('bind-res',false,r.message);
-  showResult('bind-res',true,'✅ Email bound successfully!',JSON.stringify(r.data.raw,null,2));
-  setTimeout(()=>bindGoStep(1),3000);
-}
-
-/* ═══════════ 3. UNBIND ═══════════ */
-const unbindState = {tok:'', method:'otp', identity:''};
-function unbindMethodChange(){
-  unbindState.method = document.getElementById('unbind-method').value;
-}
-function unbindGoStep(n){
-  document.querySelectorAll('[data-unbind-step]').forEach(s=>s.classList.remove('active'));
-  document.querySelector(`[data-unbind-step="${n}"]`).classList.add('active');
-  document.querySelectorAll('.step-dot[data-unbind]').forEach(d=>{
-    d.classList.toggle('active', +d.dataset.unbind <= n);
-  });
-}
-async function unbindStart(){
-  const tok = document.getElementById('unbind-tok').value.trim();
-  if(!tok) return toast('Enter access token','err');
-  unbindState.tok = tok;
-  const method = document.getElementById('unbind-method').value;
-  if(method === 'otp'){
-    const btn = event.target; setLoading(btn,true,'Sending OTP...');
-    const r = await api('/api/unbind/send-otp',{access_token:tok, email:(await api('/api/bind-info',{access_token:tok})).data?.email});
-    setLoading(btn,false);
-    if(!r.success) return showResult('unbind-res',false,r.message);
-    document.getElementById('unbind-otpbox').classList.remove('hidden');
-  } else {
-    document.getElementById('unbind-codebox').classList.remove('hidden');
-  }
-}
-async function unbindVerify(){
-  const method = document.getElementById('unbind-method').value;
-  let body = {access_token:unbindState.tok, method};
-  if(method==='otp'){
-    body.email = (await api('/api/bind-info',{access_token:unbindState.tok})).data?.email;
-    body.otp = document.getElementById('unbind-otp').value.trim();
-  } else {
-    body.email = (await api('/api/bind-info',{access_token:unbindState.tok})).data?.email;
-    body.security_code = document.getElementById('unbind-code').value.trim();
-  }
-  const btn = event.target; setLoading(btn,true,'Verifying...');
-  const r = await api('/api/unbind/verify',body);
-  setLoading(btn,false);
-  if(!r.success) return showResult('unbind-res',false,r.message);
-  unbindState.identity = r.data.identity_token;
-  showResult('unbind-res',true,'Identity verified');
-  unbindGoStep(2);
-}
-async function unbindCreate(){
-  const btn = event.target; setLoading(btn,true,'Unbinding...');
-  const r = await api('/api/unbind/create',{access_token:unbindState.tok, identity_token:unbindState.identity});
-  setLoading(btn,false);
-  if(!r.success) return showResult('unbind-res',false,r.message);
-  showResult('unbind-res',true,'✅ Email unbound successfully!', JSON.stringify(r.data.raw,null,2));
-}
-
-/* ═══════════ 4. CHANGE BIND ═══════════ */
-const changeState = {tok:'', oldemail:'', newemail:'', identity:'', verifier:''};
-function changeGoStep(n){
-  document.querySelectorAll('[data-change-step]').forEach(s=>s.classList.remove('active'));
-  document.querySelector(`[data-change-step="${n}"]`).classList.add('active');
-  document.querySelectorAll('.step-dot[data-change]').forEach(d=>{
-    d.classList.toggle('active', +d.dataset.change <= n);
-  });
-}
-async function changeStep1(){
-  const tok = document.getElementById('change-tok').value.trim();
-  const email = document.getElementById('change-oldemail').value.trim();
-  if(!tok||!email) return toast('Fill all fields','err');
-  changeState.tok = tok; changeState.oldemail = email;
-  const method = document.getElementById('change-method').value;
-  if(method === 'otp'){
-    const btn = event.target; setLoading(btn,true,'Sending OTP...');
-    const r = await api('/api/change/send-old-otp',{access_token:tok, email});
-    setLoading(btn,false);
-    if(!r.success) return showResult('change-res',false,r.message);
-    document.getElementById('change-otpbox').classList.remove('hidden');
-  } else {
-    document.getElementById('change-codebox').classList.remove('hidden');
-  }
-}
-async function changeStep2(){
-  const method = document.getElementById('change-method').value;
-  let body = {access_token:changeState.tok, email:changeState.oldemail, method};
-  if(method==='otp') body.otp = document.getElementById('change-otp').value.trim();
-  else body.security_code = document.getElementById('change-code').value.trim();
-  const btn = event.target; setLoading(btn,true,'Verifying...');
-  const r = await api('/api/change/verify-old', body);
-  setLoading(btn,false);
-  if(!r.success) return showResult('change-res',false,r.message);
-  changeState.identity = r.data.identity_token;
-  showResult('change-res',true,'Old identity verified');
-  changeGoStep(2);
-}
-async function changeStep3(){
-  const email = document.getElementById('change-newemail').value.trim();
-  if(!email) return toast('Enter new email','err');
-  changeState.newemail = email;
-  const btn = event.target; setLoading(btn,true,'Sending OTP...');
-  const r = await api('/api/change/send-new-otp',{access_token:changeState.tok, email});
-  setLoading(btn,false);
-  if(!r.success) return showResult('change-res',false,r.message);
-  showResult('change-res',true,'OTP sent to new email');
-  changeGoStep(3);
-}
-async function changeStep4(){
-  const otp = document.getElementById('change-newotp').value.trim();
-  const btn = event.target; setLoading(btn,true,'Verifying...');
-  const r = await api('/api/change/verify-new',{access_token:changeState.tok, email:changeState.newemail, otp});
-  setLoading(btn,false);
-  if(!r.success) return showResult('change-res',false,r.message);
-  changeState.verifier = r.data.verifier_token;
-  showResult('change-res',true,'New email verified');
-  changeGoStep(4);
-}
-async function changeFinal(){
-  const btn = event.target; setLoading(btn,true,'Rebinding...');
-  const r = await api('/api/change/create',{
-    access_token:changeState.tok, email:changeState.newemail,
-    identity_token:changeState.identity, verifier_token:changeState.verifier
-  });
-  setLoading(btn,false);
-  if(!r.success) return showResult('change-res',false,r.message);
-  showResult('change-res',true,'✅ Email changed successfully!',JSON.stringify(r.data.raw,null,2));
-}
-
-/* ═══════════ 5. CANCEL ═══════════ */
-async function runCancel(){
-  const tok = document.getElementById('cancel-tok').value.trim();
-  if(!tok) return toast('Enter token','err');
-  const btn = event.target; setLoading(btn,true,'Cancelling...');
-  const r = await api('/api/cancel-bind',{access_token:tok});
-  setLoading(btn,false);
-  showResult('cancel-res',r.success, r.success?'✅ Bind request cancelled':r.message,
-    r.data?.raw?JSON.stringify(r.data.raw,null,2):'');
-}
-
-/* ═══════════ 6. EAT ═══════════ */
-async function runEat(){
-  const eat = document.getElementById('eat-input').value.trim();
-  if(!eat) return toast('Enter EAT token/URL','err');
-  const btn = event.target; setLoading(btn,true,'Converting...');
-  const r = await api('/api/eat-to-token',{eat});
-  setLoading(btn,false);
-  if(!r.success) return showResult('eat-res',false,r.message);
-  const d = r.data;
-  const extra = `Nickname: ${d.nickname}\nAccount ID: ${d.account_id}\nRegion: ${d.region}\n\nAccess Token:\n${d.access_token}`;
-  showResult('eat-res',true,'Access token generated!', extra);
-}
-
-/* ═══════════ 7. REVOKE ═══════════ */
-async function runRevoke(){
-  const tok = document.getElementById('revoke-tok').value.trim();
-  if(!tok) return toast('Enter token','err');
-  const btn = event.target; setLoading(btn,true,'Revoking...');
-  const r = await api('/api/revoke-token',{access_token:tok});
-  setLoading(btn,false);
-  if(!r.success) return showResult('revoke-res',false,r.message);
-  const d = r.data.player;
-  showResult('revoke-res',true,'✅ Token revoked',
-    `Nickname: ${d.nickname}\nUID: ${d.uid}\nRegion: ${d.region}`);
-}
-
-/* ═══════════ 8. HISTORY ═══════════ */
-async function runHistory(){
-  const tok = document.getElementById('hist-tok').value.trim();
-  if(!tok) return toast('Enter token','err');
-  const btn = event.target; setLoading(btn,true,'Fetching...');
-  const r = await api('/api/login-history',{token:tok});
-  setLoading(btn,false);
-  if(!r.success) return showResult('hist-res',false,r.message);
-  const {player, records} = r.data;
-  let html = '<div class="kv" style="margin-bottom:14px">';
-  if(player.nickname) html += `<div class="k">Player</div><div class="v">${player.nickname}</div>`;
-  if(player.account_id) html += `<div class="k">UID</div><div class="v">${player.account_id}</div>`;
-  if(player.platform) html += `<div class="k">Platform</div><div class="v">${player.platform}</div>`;
-  if(player.region) html += `<div class="k">Region</div><div class="v">${player.region}</div>`;
-  html += '</div><hr style="border-color:#2a3550;margin:12px 0"/>';
-  if(!records.length){
-    html += '<p class="muted">No login history records found.</p>';
-  } else {
-    records.forEach(rec=>{
-      html += `<div style="padding:10px;background:rgba(0,0,0,.2);border-radius:6px;margin-bottom:8px">
-        <b>#${rec.index}</b> — <code>${rec.date}</code><br/>
-        <span class="muted">Device:</span> ${rec.device}<br/>
-        <span class="muted">Arch:</span> ${rec.arch} |
-        <span class="muted">RAM:</span> ${rec.ram} MB
-      </div>`;
-    });
-  }
-  showResult('hist-res',true,'Login History', '');
-  document.getElementById('hist-res').innerHTML += html;
-}
-
-/* ═══════════ 9. PLATFORMS ═══════════ */
-async function runPlatforms(){
-  const tok = document.getElementById('plat-tok').value.trim();
-  if(!tok) return toast('Enter token','err');
-  const btn = event.target; setLoading(btn,true,'Fetching...');
-  const r = await api('/api/bound-accounts',{access_token:tok});
-  setLoading(btn,false);
-  if(!r.success) return showResult('plat-res',false,r.message);
-  const {bound, available} = r.data;
-  let html = '<div style="margin-top:10px"><b>Bound Accounts:</b><br/>';
-  if(!bound.length) html += '<span class="muted">None</span>';
-  else bound.forEach(p=>html+=`<span class="tag">${p.name}</span> `);
-  html += '</div><div style="margin-top:10px"><b>Available:</b><br/>';
-  if(!available.length) html += '<span class="muted">None</span>';
-  else available.forEach(p=>html+=`<span class="tag warn">${p.name}</span> `);
-  html += '</div>';
-  showResult('plat-res',true,'Platform Bindings', '');
-  document.getElementById('plat-res').innerHTML += html;
-}
-
-/* ═══════════ 10. JWT ═══════════ */
-async function runJwt(){
-  const tok = document.getElementById('jwt-tok').value.trim();
-  if(!tok) return toast('Enter token','err');
-  const btn = event.target; setLoading(btn,true,'Generating...');
-  const r = await api('/api/access-to-jwt',{access_token:tok});
-  setLoading(btn,false);
-  if(!r.success) return showResult('jwt-res',false,r.message);
-  showResult('jwt-res',true,'JWT Generated', r.data.jwt);
-}
-
-/* ═══════════ INIT ═══════════ */
-toast('Welcome to JXE Bind Tool!','ok');
 </script>
 </body>
 </html>
